@@ -9,7 +9,7 @@
     "nib": "",
     "ktp_pemilik": true,
     "kbli": false,
-    "sihalal": false,
+    "sihalal": true,
     "permohonan": false,
     "daftar_bahan": false,
     "bahan_nonkritis": false,
@@ -24,12 +24,11 @@
     "surat_penyelia": false,
     "ikrar_materai": false,
     "nama_layak": false,
-    "skor": 5,
+    "skor": 10,
     "status": "Belum Siap",
     "hambatan": [
       "Segera buat NIB (Nomor Induk Berusaha) berbasis OSS-RBA melalui oss.go.id",
       "Sesuaikan kode KBLI izin usaha ke bidang olahan pangan/kudapan",
-      "Buat \u0026 aktivasi akun SIHALAL di portal ptsp.halal.go.id menggunakan NIB pemohon",
       "Lengkapi draf Surat Permohonan Sertifikasi Halal jalur self-declare",
       "Tuliskan seluruh komposisi bahan dan bumbu dalam Formulir Rincian Bahan",
       "Verifikasi bahan non-kritis masuk dalam Positive List Kemenag",
@@ -86,6 +85,12 @@
         "pilar": "Pilar 1: Legalitas",
         "label": "KTP Pemilik Usaha",
         "desc": "KTP-el pemohon terlampir dan aktif."
+      },
+      {
+        "key": "sihalal",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "Akun SIHALAL",
+        "desc": "Akun BPJPH aktif di ptsp.halal.go.id."
       }
     ],
     "pending_items": [
@@ -100,12 +105,6 @@
         "pilar": "Pilar 1: Legalitas",
         "label": "KBLI Belum Sesuai",
         "action": "Ubah kode izin usaha ke KBLI pangan olahan/kudapan."
-      },
-      {
-        "key": "sihalal",
-        "pilar": "Pilar 1: Legalitas",
-        "label": "Akun SIHALAL Belum Aktif",
-        "action": "Buat akun di ptsp.halal.go.id menggunakan NIB pemilik."
       },
       {
         "key": "permohonan",
@@ -8129,6 +8128,197 @@
         "pilar": "Pilar 3: Proses PPH",
         "label": "Manual SJPH Belum Disusun",
         "action": "Isi formulir Manual SJPH sederhana panduan Fatayat NU."
+      },
+      {
+        "key": "surat_penyelia",
+        "pilar": "Pilar 4: Komitmen",
+        "label": "Surat Penetapan Belum Ada",
+        "action": "Tandatangani SK Penetapan Penyelia Halal internal usaha."
+      },
+      {
+        "key": "ikrar_materai",
+        "pilar": "Pilar 4: Komitmen",
+        "label": "Ikrar Halal Belum Bermaterai",
+        "action": "Bubuhkan materai Rp10.000 pada Surat Pernyataan Ikrar Halal."
+      }
+    ]
+  },
+  {
+    "id": "FTY-046",
+    "nama": "wahyuni salsabila",
+    "usaha": "Sambal",
+    "kategori": "Kudapan Kering",
+    "kontak": "6285700654110",
+    "alamat": "Jl Rindang Selatan. Pekalongan City. Central Java",
+    "nib": "-",
+    "pin": "123456",
+    "ktp_pemilik": true,
+    "kbli": false,
+    "sihalal": false,
+    "permohonan": false,
+    "daftar_bahan": false,
+    "bahan_nonkritis": false,
+    "bahan_kritis_halal": false,
+    "air_bersih": true,
+    "dapur_bersih": false,
+    "alat_khusus": false,
+    "manual_sjph": false,
+    "kemasan_higienis": true,
+    "penyelia_nama": "wahyuni salsabila",
+    "penyelia_ktp": false,
+    "surat_penyelia": false,
+    "ikrar_materai": false,
+    "nama_layak": true,
+    "skor": 26,
+    "status": "Belum Siap",
+    "hambatan": [
+      "Segera buat NIB (Nomor Induk Berusaha) berbasis OSS-RBA melalui oss.go.id",
+      "Sesuaikan kode KBLI izin usaha ke bidang olahan pangan/kudapan",
+      "Buat \u0026 aktivasi akun SIHALAL di portal ptsp.halal.go.id menggunakan NIB pemohon",
+      "Lengkapi draf Surat Permohonan Sertifikasi Halal jalur self-declare",
+      "Tuliskan seluruh komposisi bahan dan bumbu dalam Formulir Rincian Bahan",
+      "Verifikasi bahan non-kritis masuk dalam Positive List Kemenag",
+      "Kumpulkan foto label/nomor sertifikat halal kemasan bumbu olahan pabrikan",
+      "Bersihkan area dapur produksi agar terhindar dari najis \u0026 hewan peliharaan",
+      "Pisahkan wadah dan alat masak khusus hanya untuk produksi halal",
+      "Susun formulir Manual SJPH (SOP Komitmen Halal) standar Fatayat NU",
+      "Lampirkan salinan fotokopi KTP penyelia halal yang ditunjuk",
+      "Tandatangani Surat Keputusan (SK) Penetapan Penyelia Halal",
+      "Tandatangani Surat Pernyataan Ikrar Halal bermaterai Rp10.000"
+    ],
+    "formatted_phone": "6285700654110",
+    "clean_phone_wa": "6285700654110",
+    "has_valid_nib": false,
+    "journey_milestones": [
+      {
+        "step": 1,
+        "title": "Legalitas Usaha \u0026 KBLI",
+        "desc": "KTP, NIB OSS, KBLI Pangan",
+        "done": false
+      },
+      {
+        "step": 2,
+        "title": "Bahan Baku \u0026 Bumbu",
+        "desc": "Positive List \u0026 Sertifikat Halal",
+        "done": false
+      },
+      {
+        "step": 3,
+        "title": "Alur Proses \u0026 Dapur",
+        "desc": "Sanitasi, Pemisahan Alat \u0026 SJPH",
+        "done": false
+      },
+      {
+        "step": 4,
+        "title": "Penyelia \u0026 Ikrar Materai",
+        "desc": "SDM Muslim \u0026 Komitmen Halal",
+        "done": false
+      },
+      {
+        "step": 5,
+        "title": "Pengajuan Akun SIHALAL",
+        "desc": "ptsp.halal.go.id \u0026 Submit BPJPH",
+        "done": false
+      }
+    ],
+    "completed_items": [
+      {
+        "key": "ktp_pemilik",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "KTP Pemilik Usaha",
+        "desc": "KTP-el pemohon terlampir dan aktif."
+      },
+      {
+        "key": "air_bersih",
+        "pilar": "Pilar 2: Bahan Baku",
+        "label": "Air Bersih Higienis",
+        "desc": "Sumber air bersih memenuhi standar pangan."
+      },
+      {
+        "key": "kemasan_higienis",
+        "pilar": "Pilar 3: Proses PPH",
+        "label": "Kemasan Rapat Higienis",
+        "desc": "Kemasan tertutup rapat bebas kontaminasi."
+      },
+      {
+        "key": "penyelia_nama",
+        "pilar": "Pilar 4: Komitmen",
+        "label": "Penyelia Halal Muslim",
+        "desc": "Penyelia ditunjuk: wahyuni salsabila."
+      },
+      {
+        "key": "nama_layak",
+        "pilar": "Pilar 4: Komitmen",
+        "label": "Nama Merek Halal",
+        "desc": "Bebas dari konotasi haram/syaitan."
+      }
+    ],
+    "pending_items": [
+      {
+        "key": "nib",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "Belum Ada NIB OSS-RBA",
+        "action": "Segera daftar NIB di portal oss.go.id dengan dibantu pendamping."
+      },
+      {
+        "key": "kbli",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "KBLI Belum Sesuai",
+        "action": "Ubah kode izin usaha ke KBLI pangan olahan/kudapan."
+      },
+      {
+        "key": "sihalal",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "Akun SIHALAL Belum Aktif",
+        "action": "Buat akun di ptsp.halal.go.id menggunakan NIB pemilik."
+      },
+      {
+        "key": "permohonan",
+        "pilar": "Pilar 1: Legalitas",
+        "label": "Surat Permohonan Belum Dibuat",
+        "action": "Cetak formulir surat permohonan sertifikasi self-declare."
+      },
+      {
+        "key": "daftar_bahan",
+        "pilar": "Pilar 2: Bahan Baku",
+        "label": "Rincian Bahan Belum Ditulis",
+        "action": "Tuliskan seluruh komposisi bahan dan bumbu dalam formulir."
+      },
+      {
+        "key": "bahan_nonkritis",
+        "pilar": "Pilar 2: Bahan Baku",
+        "label": "Bahan Belum Terverifikasi",
+        "action": "Pastikan bahan nabati masuk daftar positive list Kemenag."
+      },
+      {
+        "key": "bahan_kritis_halal",
+        "pilar": "Pilar 2: Bahan Baku",
+        "label": "Bukti Halal Bumbu Kurang",
+        "action": "Kumpulkan foto kemasan/sertifikat halal bumbu olahan pabrik."
+      },
+      {
+        "key": "dapur_bersih",
+        "pilar": "Pilar 3: Proses PPH",
+        "label": "Sanitasi Dapur Perlu Dibenahi",
+        "action": "Bersihkan area dapur produksi agar terhindar dari najis/hewan."
+      },
+      {
+        "key": "alat_khusus",
+        "pilar": "Pilar 3: Proses PPH",
+        "label": "Alat Masak Belum Terpisah",
+        "action": "Sediakan wajan \u0026 pisau khusus hanya untuk produk halal."
+      },
+      {
+        "key": "manual_sjph",
+        "pilar": "Pilar 3: Proses PPH",
+        "label": "Manual SJPH Belum Disusun",
+        "action": "Isi formulir Manual SJPH sederhana panduan Fatayat NU."
+      },
+      {
+        "key": "penyelia_ktp",
+        "pilar": "Pilar 4: Komitmen",
+        "label": "Salinan KTP Penyelia Kurang",
+        "action": "Lampirkan fotokopi KTP penyelia halal."
       },
       {
         "key": "surat_penyelia",

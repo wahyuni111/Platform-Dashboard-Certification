@@ -127,6 +127,143 @@ export async function fetchMember(id) {
 }
 
 /**
+ * 2b. Daftarkan UMKM Baru (Supabase -> Local Backend -> Fallback)
+ */
+export async function registerMember(memberInput) {
+  const basePayload = {
+    nama: String(memberInput.nama || '').trim(),
+    usaha: String(memberInput.usaha || '').trim(),
+    kategori: memberInput.kategori || 'Kudapan Kering',
+    kontak: String(memberInput.kontak || '').trim(),
+    alamat: String(memberInput.alamat || '').trim(),
+    nib: String(memberInput.nib || '-').trim() || '-',
+    pin: String(memberInput.pin || '123456').trim() || '123456',
+    ktp_pemilik: true,
+    kbli: Boolean(memberInput.kbli),
+    sihalal: false,
+    permohonan: false,
+    daftar_bahan: false,
+    bahan_nonkritis: false,
+    bahan_kritis_halal: false,
+    air_bersih: true,
+    dapur_bersih: false,
+    alat_khusus: false,
+    manual_sjph: false,
+    kemasan_higienis: true,
+    penyelia_nama: String(memberInput.nama || '').trim(),
+    penyelia_ktp: false,
+    surat_penyelia: false,
+    ikrar_materai: false,
+    nama_layak: true
+  };
+
+  // 1. Coba simpan langsung ke Supabase
+  if (isSupabaseConfigured && supabase) {
+    try {
+      // Cari nomor FTY tertinggi agar ID selalu unik
+      const { data: existingRows, error: idErr } = await supabase
+        .from('members')
+        .select('id');
+
+      let maxNum = 0;
+      if (!idErr && Array.isArray(existingRows)) {
+        for (const row of existingRows) {
+          const match = String(row.id || '').toUpperCase().match(/^FTY-(\d+)$/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            if (num > maxNum) maxNum = num;
+          }
+        }
+      }
+      const nextId = `FTY-${String(maxNum + 1).padStart(3, '0')}`;
+      const recalculated = recalculateMemberClient({ id: nextId, ...basePayload });
+
+      const dbRow = {
+        id: nextId,
+        nama: basePayload.nama,
+        usaha: basePayload.usaha,
+        kategori: basePayload.kategori,
+        kontak: basePayload.kontak,
+        alamat: basePayload.alamat,
+        nib: basePayload.nib,
+        pin: basePayload.pin,
+        ktp_pemilik: basePayload.ktp_pemilik,
+        kbli: basePayload.kbli,
+        sihalal: basePayload.sihalal,
+        permohonan: basePayload.permohonan,
+        daftar_bahan: basePayload.daftar_bahan,
+        bahan_nonkritis: basePayload.bahan_nonkritis,
+        bahan_kritis_halal: basePayload.bahan_kritis_halal,
+        air_bersih: basePayload.air_bersih,
+        dapur_bersih: basePayload.dapur_bersih,
+        alat_khusus: basePayload.alat_khusus,
+        manual_sjph: basePayload.manual_sjph,
+        kemasan_higienis: basePayload.kemasan_higienis,
+        penyelia_nama: basePayload.penyelia_nama,
+        penyelia_ktp: basePayload.penyelia_ktp,
+        surat_penyelia: basePayload.surat_penyelia,
+        ikrar_materai: basePayload.ikrar_materai,
+        nama_layak: basePayload.nama_layak,
+        skor: recalculated.skor,
+        status: recalculated.status
+      };
+
+      let { data: saved, error: insertErr } = await supabase
+        .from('members')
+        .insert(dbRow)
+        .select()
+        .single();
+
+      // Jika kolom pin belum ditambahkan di Supabase, coba ulang tanpa kolom pin
+      if (insertErr && /pin/i.test(insertErr.message || '')) {
+        const { pin: _omitPin, ...rowWithoutPin } = dbRow;
+        const retry = await supabase
+          .from('members')
+          .insert(rowWithoutPin)
+          .select()
+          .single();
+        saved = retry.data;
+        insertErr = retry.error;
+      }
+
+      if (!insertErr && saved) {
+        return {
+          member: recalculateMemberClient(enrichMemberPhone({ ...saved, pin: basePayload.pin })),
+          source: 'supabase'
+        };
+      }
+      if (insertErr) {
+        console.warn('Supabase registerMember fallback ke local backend:', insertErr.message);
+      }
+    } catch (err) {
+      console.warn('Supabase registerMember error, fallback ke local backend:', err.message);
+    }
+  }
+
+  // 2. Fallback ke Local Backend API (Go / FastAPI)
+  const res = await fetchWithRetry(`${API_BASE}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(basePayload)
+  });
+
+  if (!res.ok) {
+    let msg = 'Gagal menyimpan pendaftaran UMKM ke server';
+    try {
+      const errBody = await res.json();
+      if (errBody?.error || errBody?.detail) msg = errBody.error || errBody.detail;
+    } catch (e) {}
+    throw new Error(msg);
+  }
+
+  const created = await res.json();
+  return {
+    member: recalculateMemberClient(enrichMemberPhone(created)),
+    source: 'backend'
+  };
+}
+
+/**
  * 3. Toggle Kriteria Audit Langsung ke Supabase
  */
 export async function toggleCriterion(id, field) {

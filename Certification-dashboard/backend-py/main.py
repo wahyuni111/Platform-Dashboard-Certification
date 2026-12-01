@@ -205,6 +205,16 @@ MEMBERS_DB = load_data()
 class TogglePayload(BaseModel):
     field: str
 
+class CreateMemberPayload(BaseModel):
+    nama: str
+    usaha: str
+    kategori: str = "Kudapan Kering"
+    kontak: str = ""
+    alamat: str = ""
+    nib: str = "-"
+    pin: str = "123456"
+    kbli: bool = False
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "app": "SIM-HALAL Fatayat NU Mersi API (FastAPI)", "version": "2.0.0", "members": len(MEMBERS_DB)}
@@ -268,6 +278,61 @@ def get_members(category: Optional[str] = Query(None), status: Optional[str] = Q
         s = search.lower().strip()
         res = [m for m in res if s in m.get("nama", "").lower() or s in m.get("usaha", "").lower() or s in m.get("id", "").lower() or s in m.get("nib", "").lower()]
     return res
+
+@app.post("/api/members", status_code=201)
+def create_member(payload: CreateMemberPayload):
+    nama = payload.nama.strip()
+    usaha = payload.usaha.strip()
+    if not nama or not usaha:
+        raise HTTPException(status_code=400, detail="Nama pemilik dan nama usaha wajib diisi")
+
+    max_num = 0
+    for existing in MEMBERS_DB:
+        eid = str(existing.get("id", "")).upper()
+        if eid.startswith("FTY-"):
+            try:
+                num = int(eid.replace("FTY-", ""))
+                if num > max_num:
+                    max_num = num
+            except ValueError:
+                pass
+
+    new_id = f"FTY-{max_num + 1:03d}"
+    nib_clean = (payload.nib or "-").strip() or "-"
+    pin_clean = (payload.pin or "123456").strip() or "123456"
+
+    new_member = {
+        "id": new_id,
+        "nama": nama,
+        "usaha": usaha,
+        "kategori": payload.kategori or "Kudapan Kering",
+        "kontak": (payload.kontak or "").strip(),
+        "alamat": (payload.alamat or "").strip(),
+        "nib": nib_clean,
+        "pin": pin_clean,
+        "ktp_pemilik": True,
+        "kbli": bool(payload.kbli),
+        "sihalal": False,
+        "permohonan": False,
+        "daftar_bahan": False,
+        "bahan_nonkritis": False,
+        "bahan_kritis_halal": False,
+        "air_bersih": True,
+        "dapur_bersih": False,
+        "alat_khusus": False,
+        "manual_sjph": False,
+        "kemasan_higienis": True,
+        "penyelia_nama": nama,
+        "penyelia_ktp": False,
+        "surat_penyelia": False,
+        "ikrar_materai": False,
+        "nama_layak": True
+    }
+
+    recalculate_member(new_member)
+    MEMBERS_DB.append(new_member)
+    save_data(MEMBERS_DB)
+    return new_member
 
 @app.get("/api/members/{member_id}")
 def get_member(member_id: str):

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -46,6 +47,7 @@ type Member struct {
 	Kontak   string `json:"kontak"`
 	Alamat   string `json:"alamat"`
 	NIB      string `json:"nib"`
+	PIN      string `json:"pin,omitempty"`
 
 	// Pilar 1: Legalitas Usaha
 	KtpPemilik bool `json:"ktp_pemilik"`
@@ -626,6 +628,56 @@ func (s *Store) Update(id string, updated Member) (*Member, error) {
 	return nil, fmt.Errorf("member with ID %s not found", id)
 }
 
+func (s *Store) Create(input Member) (*Member, error) {
+	s.Lock()
+	defer s.Unlock()
+
+	input.Nama = strings.TrimSpace(input.Nama)
+	input.Usaha = strings.TrimSpace(input.Usaha)
+	if input.Nama == "" || input.Usaha == "" {
+		return nil, fmt.Errorf("nama pemilik dan nama usaha wajib diisi")
+	}
+
+	// Generate next unique FTY-XXX ID
+	maxNum := 0
+	for _, existing := range s.members {
+		if strings.HasPrefix(strings.ToUpper(existing.ID), "FTY-") {
+			if n, err := strconv.Atoi(strings.TrimPrefix(strings.ToUpper(existing.ID), "FTY-")); err == nil && n > maxNum {
+				maxNum = n
+			}
+		}
+	}
+	input.ID = fmt.Sprintf("FTY-%03d", maxNum+1)
+
+	if strings.TrimSpace(input.Kategori) == "" {
+		input.Kategori = "Kudapan Kering"
+	}
+	if strings.TrimSpace(input.NIB) == "" {
+		input.NIB = "-"
+	}
+	if strings.TrimSpace(input.PIN) == "" {
+		input.PIN = "123456"
+	}
+
+	// Default initial halal readiness values for newly registered UMKM
+	input.KtpPemilik = true
+	input.AirBersih = true
+	input.KemasanHigienis = true
+	input.NamaLayak = true
+	if input.PenyeliaNama == "" {
+		input.PenyeliaNama = input.Nama
+	}
+
+	RecalculateMember(&input)
+	s.members = append(s.members, input)
+	if err := s.Save(); err != nil {
+		return nil, fmt.Errorf("gagal menyimpan data anggota baru: %w", err)
+	}
+
+	res := input
+	return &res, nil
+}
+
 func (s *Store) GetStats() Stats {
 	s.RLock()
 	defer s.RUnlock()
@@ -876,6 +928,22 @@ func main() {
 		search := r.URL.Query().Get("search")
 		members := store.GetAll(category, status, search)
 		sendJSON(w, http.StatusOK, members)
+	})
+
+	// Register New Member
+	mux.HandleFunc("POST /api/members", func(w http.ResponseWriter, r *http.Request) {
+		var input Member
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			sendError(w, http.StatusBadRequest, "Format JSON pendaftaran UMKM tidak valid")
+			return
+		}
+
+		created, err := store.Create(input)
+		if err != nil {
+			sendError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		sendJSON(w, http.StatusCreated, created)
 	})
 
 	// Get Member by ID

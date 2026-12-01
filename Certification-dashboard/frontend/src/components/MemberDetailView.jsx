@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { Sparkles, Phone, MapPin, FileText, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import { Phone, MapPin, FileText, CheckCircle2, AlertTriangle, Clock, ShieldCheck } from 'lucide-react';
 import HalalMilestones from './HalalMilestones';
 import ComparisonColumns from './ComparisonColumns';
 import DocumentUploadTasks from './DocumentUploadTasks';
@@ -9,24 +9,29 @@ import ActionBox from './ActionBox';
 
 export default function MemberDetailView({
   member,
+  isAdmin = false,
   onToggleCriterion,
   onUpdateMemberData,
   onPrintAudit
 }) {
   if (!member) {
     return (
-      <div className="py-16 text-center text-slate-400">
-        Silakan pilih anggota untuk melihat Dashboard Mandiri.
+      <div className="py-16 text-center text-slate-600 text-sm">
+        Silakan pilih anggota untuk melihat ringkasan progres sertifikasi.
       </div>
     );
   }
 
-  // Trigger celebration confetti if score reaches 100%
+  // Trigger celebration confetti if score reaches 100% (respect reduced motion)
   useEffect(() => {
-    if (member.skor === 100) {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (member.skor === 100 && !prefersReduced) {
       confetti({
-        particleCount: 60,
-        spread: 60,
+        particleCount: 50,
+        spread: 55,
         origin: { y: 0.6 }
       });
     }
@@ -35,28 +40,25 @@ export default function MemberDetailView({
   const getStatusTheme = (skor) => {
     if (skor >= 80) {
       return {
-        badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-        bar: 'bg-gradient-to-r from-emerald-500 to-nu-700',
-        text: 'text-emerald-700',
-        label: 'Siap Daftar (Memenuhi Syarat BPJPH)',
+        badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        bar: 'bg-nu-800',
+        label: 'Siap Daftar BPJPH',
         icon: CheckCircle2
       };
     }
     if (skor >= 50) {
       return {
-        badge: 'bg-amber-100 text-amber-800 border-amber-300',
-        bar: 'bg-gradient-to-r from-amber-500 to-amber-600',
-        text: 'text-amber-600',
-        label: 'Perlu Pendampingan Teknis',
+        badge: 'bg-amberNu-50 text-amber-800 border-amber-300',
+        bar: 'bg-amberNu-600',
+        label: 'Perlu Pendampingan',
         icon: AlertTriangle
       };
     }
     return {
-      badge: 'bg-rose-100 text-rose-800 border-rose-300',
-      bar: 'bg-gradient-to-r from-rose-500 to-red-600',
-      text: 'text-rose-600',
-      label: 'Belum Siap (Fasilitasi NIB OSS-RBA)',
-      icon: XCircle
+      badge: 'bg-rose-50 text-rose-800 border-rose-200',
+      bar: 'bg-rose-700',
+      label: 'Belum Siap',
+      icon: Clock
     };
   };
 
@@ -64,118 +66,124 @@ export default function MemberDetailView({
   const StatusIcon = theme.icon;
 
   return (
-    <div className="fade-enter space-y-6">
-      {/* 1. Warm Personal Welcome Banner with Halal Readiness Score Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+    <div className="space-y-6">
+      {/* 1. Ringkasan Profil & Skor Kesiapan */}
+      <section
+        aria-label="Ringkasan profil dan skor kesiapan"
+        className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-nu-800 p-5 sm:p-7 shadow-nu"
+      >
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          
-          {/* Left: Identity info */}
-          <div className="flex items-start gap-4">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-nu-800 to-nu-600 flex items-center justify-center text-white text-xl sm:text-2xl font-black shadow-md flex-shrink-0">
-              {member.nama ? member.nama.charAt(0) : 'U'}
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <span className="font-mono text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                  {member.id}
-                </span>
-                <span className="text-xs font-semibold bg-nu-100 text-nu-800 px-2 py-0.5 rounded">
-                  {member.kategori}
-                </span>
-                <span className="text-xs text-slate-400">
-                  Penyelia: <strong className="text-slate-700">{member.penyelia_nama || 'Muslim Terverifikasi'}</strong>
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {member.nama}
-              </h2>
-              <p className="text-sm sm:text-base font-bold text-nu-800 mb-2">
-                {member.usaha}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  {member.formatted_phone || member.kontak}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                  {member.alamat}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
-                  NIB: <strong className={member.has_valid_nib ? 'text-emerald-700' : 'text-rose-600'}>
-                    {member.nib || '-'}
-                  </strong>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Big Score Card */}
-          <div className="w-full lg:w-72 p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Skor Kesiapan SJPH
+          {/* Kiri: Identitas Usaha */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded border border-slate-200">
+                {member.id}
               </span>
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${theme.badge}`}>
-                <StatusIcon className="w-3.5 h-3.5" />
-                {member.status}
+              <span className="text-xs font-semibold bg-nu-50 text-nu-800 px-2.5 py-0.5 rounded border border-nu-200">
+                {member.kategori}
               </span>
-            </div>
-
-            <div className="flex items-baseline gap-2 mb-2">
-              <span className="text-4xl font-black text-slate-900 font-mono">
-                {member.skor}%
-              </span>
-              <span className="text-xs text-slate-500 font-medium">
-                / 100% Bobot BPJPH
-              </span>
-              {member.skor === 100 && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full ml-auto">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Sempurna!
+              {!isAdmin && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
+                  <ShieldCheck className="w-3.5 h-3.5 text-nu-800" aria-hidden="true" />
+                  <span>Diverifikasi oleh Pengurus Fatayat NU</span>
                 </span>
               )}
             </div>
 
-            {/* Score Progress Bar */}
-            <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
-              <div
-                className={`h-full ${theme.bar} rounded-full transition-all duration-500`}
-                style={{ width: `${member.skor}%` }}
-              ></div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              {member.usaha}
+            </h1>
+            <p className="text-sm font-medium text-slate-600 mt-0.5">
+              Pemilik: <span className="font-semibold text-slate-900">{member.nama}</span>
+              {' · '}
+              Penyelia: <span className="font-semibold text-slate-900">{member.penyelia_nama || member.nama}</span>
+            </p>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-xs sm:text-sm text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <Phone className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                <span>{member.formatted_phone || member.kontak || '-'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                <span>{member.alamat || '-'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                <span>
+                  NIB:{' '}
+                  <strong className={member.has_valid_nib ? 'text-nu-800' : 'text-rose-800'}>
+                    {member.has_valid_nib ? member.nib : 'Belum ada'}
+                  </strong>
+                </span>
+              </span>
             </div>
           </div>
 
-        </div>
-      </div>
+          {/* Kanan: Ringkasan Skor */}
+          <div className="w-full lg:w-72 p-4 rounded-xl bg-slate-50 border border-slate-200 shrink-0">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold text-slate-600">
+                Skor Kesiapan SJPH
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold border ${theme.badge}`}
+              >
+                <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{member.status || theme.label}</span>
+              </span>
+            </div>
 
-      {/* 2. Milestone Halal Journey Tracker */}
+            <div className="flex items-baseline gap-2 mb-3">
+              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono">
+                {member.skor}%
+              </span>
+              <span className="text-xs text-slate-600">
+                dari 100% bobot BPJPH
+              </span>
+            </div>
+
+            <div
+              className="w-full bg-slate-200 rounded-full h-2 overflow-hidden"
+              role="progressbar"
+              aria-valuenow={member.skor}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Persentase kesiapan sertifikasi halal"
+            >
+              <div
+                className={`h-full ${theme.bar} rounded-full transition-all duration-300`}
+                style={{ width: `${member.skor}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Tahapan Sertifikasi Halal (5 Tahap Jelas) */}
       <HalalMilestones milestones={member.journey_milestones || []} />
 
-      {/* 3. 8 Kartu Tugas Upload Dokumen Asli & Unduh Template (FITUR UTAMA REVISI TAB 2) */}
+      {/* 3. Matriks 4 Pilar Kriteria (Read-only untuk Pelaku Usaha, Interaktif hanya untuk Admin) */}
+      <AuditChecklist
+        member={member}
+        isAdmin={isAdmin}
+        onToggleCriterion={isAdmin ? onToggleCriterion : undefined}
+      />
+
+      {/* 4. Unggah Berkas & Unduh Template (Pelaku Usaha tidak bisa centang progres otomatis) */}
       <DocumentUploadTasks
         member={member}
         onUpdateMemberData={onUpdateMemberData}
-        onToggleCriterion={onToggleCriterion}
+        onToggleCriterion={isAdmin ? onToggleCriterion : undefined}
       />
 
-      {/* 4. 2-Column Comparison: [V] vs [X] */}
+      {/* 5. Ringkasan Terpenuhi vs Perlu Dilengkapi */}
       <ComparisonColumns
         completedItems={member.completed_items || []}
         pendingItems={member.pending_items || []}
       />
 
-      {/* 5. Interactive 4-Pillar Matrix (18 Indicators) */}
-      <AuditChecklist
-        member={member}
-        onToggleCriterion={onToggleCriterion}
-      />
-
-      {/* 6. Action Box & Quick Consult */}
+      {/* 6. Bantuan & Cetak Laporan */}
       <ActionBox
         member={member}
         onPrintAudit={onPrintAudit}

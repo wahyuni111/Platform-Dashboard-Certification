@@ -7,11 +7,13 @@ import DrilldownModal from './components/DrilldownModal';
 import PrintMemberReport from './components/PrintMemberReport';
 import PrintGroupReport from './components/PrintGroupReport';
 import AuthPage from './components/AuthPage';
+import RegisterUmkmPage from './components/RegisterUmkmPage';
 import defaultMembersData from '../../backend/data/members.json';
 import { recalculateMemberClient } from './utils/auditCalculator';
 import {
   fetchMembers,
   fetchMember,
+  registerMember,
   toggleCriterion,
   updateMember,
   fetchStats,
@@ -27,6 +29,7 @@ function detectInitialPortal() {
   const host = window.location.hostname.toLowerCase();
   if (host.startsWith('admin.') || host.startsWith('admin-')) return 'admin';
   if (path.startsWith('/admin') || path.startsWith('/pengurus')) return 'admin';
+  if (path.startsWith('/daftar') || path.startsWith('/register')) return 'register';
   return 'member';
 }
 
@@ -63,9 +66,16 @@ export default function App() {
   );
   const [activeMember, setActiveMember] = useState(() => {
     const initId = authSession?.memberId || 'FTY-001';
+    let all = Array.isArray(defaultMembersData) ? [...defaultMembersData] : [];
+    try {
+      const storedCustom = localStorage.getItem('simhalal_custom_members');
+      if (storedCustom) {
+        all = [...all, ...JSON.parse(storedCustom)];
+      }
+    } catch (e) {}
     return (
-      defaultMembersData.find((m) => m.id === initId) ||
-      defaultMembersData[0] ||
+      all.find((m) => m.id === initId) ||
+      all[0] ||
       null
     );
   });
@@ -222,9 +232,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Switch between portal Pelaku Usaha (/) and Portal Pengurus (/admin)
+  // Switch between portal Pelaku Usaha (/), Daftar UMKM Baru (/daftar), and Portal Pengurus (/admin)
   const handleSwitchPortal = (targetPortal) => {
-    const targetPath = targetPortal === 'admin' ? '/admin' : '/';
+    const targetPath =
+      targetPortal === 'admin'
+        ? '/admin'
+        : targetPortal === 'register'
+          ? '/daftar'
+          : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -270,19 +285,35 @@ export default function App() {
     }
   };
 
-  // Handle Register New Member
-  const handleRegisterNewMember = (newMemberData) => {
+  // Handle Register New Member (Supabase -> Local Backend -> Offline LocalStorage fallback)
+  const handleRegisterNewMember = async (newMemberData) => {
     try {
-      let customMembers = [];
-      const stored = localStorage.getItem('simhalal_custom_members');
-      if (stored) customMembers = JSON.parse(stored);
-      customMembers.push(newMemberData);
-      localStorage.setItem('simhalal_custom_members', JSON.stringify(customMembers));
-    } catch (e) {}
+      const { member: savedMember, source } = await registerMember(newMemberData);
+      setMembers((prev) => {
+        const exists = prev.some((m) => m.id === savedMember.id);
+        return exists ? prev.map((m) => (m.id === savedMember.id ? savedMember : m)) : [...prev, savedMember];
+      });
+      setSelectedMemberId(savedMember.id);
+      setActiveMember(savedMember);
+      loadMembersList();
+      loadGlobalStats();
+      return { member: savedMember, source };
+    } catch (err) {
+      console.warn('Backend & Supabase tidak terjangkau, simpan sementara di perangkat:', err.message);
+      const localMember = recalculateMemberClient(newMemberData);
+      try {
+        let customMembers = [];
+        const stored = localStorage.getItem('simhalal_custom_members');
+        if (stored) customMembers = JSON.parse(stored);
+        customMembers.push(localMember);
+        localStorage.setItem('simhalal_custom_members', JSON.stringify(customMembers));
+      } catch (e) {}
 
-    setMembers((prev) => [...prev, newMemberData]);
-    setSelectedMemberId(newMemberData.id);
-    setActiveMember(newMemberData);
+      setMembers((prev) => [...prev, localMember]);
+      setSelectedMemberId(localMember.id);
+      setActiveMember(localMember);
+      return { member: localMember, source: 'local' };
+    }
   };
 
   // Handle member selection
@@ -298,9 +329,10 @@ export default function App() {
     }
   };
 
-  // Handle live toggle audit criterion with instantaneous optimistic UI update
+  // Handle live toggle audit criterion (Hanya Admin / Pengurus yang boleh mengubah progres)
   const handleToggleCriterion = async (fieldKey) => {
     if (!selectedMemberId) return;
+    if (authSession?.role !== 'admin') return;
 
     // 1. Optimistic client-side recalculation for instant visual feedback
     setActiveMember((prev) => {
@@ -391,8 +423,18 @@ export default function App() {
     window.print();
   };
 
-  // If not logged in, render the Auth Page with separated Portal View
+  // If not logged in, render either the dedicated clean Registration Page or the Auth Page
   if (!authSession) {
+    if (currentPortal === 'register') {
+      return (
+        <RegisterUmkmPage
+          members={members}
+          onBackToLogin={() => handleSwitchPortal('member')}
+          onRegisterNewMember={handleRegisterNewMember}
+          onEnterDashboard={handleLogin}
+        />
+      );
+    }
     return (
       <AuthPage
         portalType={currentPortal}
@@ -435,6 +477,7 @@ export default function App() {
         {authSession?.role === 'member' || activeTab === 'detail' ? (
           <MemberDetailView
             member={activeMember}
+            isAdmin={authSession?.role === 'admin'}
             onToggleCriterion={handleToggleCriterion}
             onUpdateMemberData={handleUpdateMemberData}
             onPrintAudit={handlePrintAudit}

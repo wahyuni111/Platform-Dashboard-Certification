@@ -119,19 +119,6 @@ export default function AuthPage({
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [adminError, setAdminError] = useState('');
 
-  // Register state
-  const [regForm, setRegForm] = useState({
-    nama: '',
-    usaha: '',
-    kategori: 'Kudapan Kering',
-    kontak: '',
-    alamat: 'Desa Mersi RT 02 RW 01, Kec. Purwokerto Timur',
-    password: '123456',
-    hasNIB: false,
-    nib: ''
-  });
-  const [regError, setRegError] = useState('');
-
   // Handler Login Member
   const handleMemberSubmit = (e) => {
     if (e) e.preventDefault();
@@ -143,6 +130,11 @@ export default function AuthPage({
     const target = effectiveMembers.find((m) => m.id === selectedMemberId) || effectiveMembers[0];
     if (!target) {
       setMemberError('Pilih nama Ibu/Bapak atau nama usaha dari daftar terlebih dahulu.');
+      return;
+    }
+    const expectedPin = target.pin ? String(target.pin) : '123456';
+    if (String(memberPassword).trim() !== expectedPin) {
+      setMemberError('PIN tidak sesuai. Periksa kembali 6 angka PIN Anda.');
       return;
     }
     onLogin({
@@ -181,50 +173,6 @@ export default function AuthPage({
       memberId: null,
       userName: 'Pengurus Fatayat NU Mersi',
       businessName: 'Sekretariat PPH Fatayat NU'
-    });
-  };
-
-  // Handler Register Member Baru
-  const handleRegisterSubmit = (e) => {
-    if (e) e.preventDefault();
-    setRegError('');
-
-    if (!regForm.nama.trim() || !regForm.usaha.trim()) {
-      setRegError('Nama pemilik dan nama usaha wajib diisi.');
-      return;
-    }
-
-    const newId = `FTY-${String(effectiveMembers.length + 1).padStart(3, '0')}`;
-    const newMemberData = {
-      id: newId,
-      nama: regForm.nama.trim(),
-      usaha: regForm.usaha.trim(),
-      kategori: regForm.kategori,
-      kontak: regForm.kontak.trim() || '081234567899',
-      alamat: regForm.alamat.trim() || 'Desa Mersi, Purwokerto Timur',
-      has_valid_nib: regForm.hasNIB && Boolean(regForm.nib),
-      nib: regForm.hasNIB ? regForm.nib : '-',
-      penyelia_nama: 'Muslim Terverifikasi',
-      skor: 20,
-      status: 'Target Edukasi',
-      kbli: true,
-      permohonan: false,
-      manual_sjph: false,
-      daftar_bahan: false,
-      surat_penyelia: false,
-      ikrar_materai: false,
-      sihalal: false
-    };
-
-    if (onRegisterNewMember) {
-      onRegisterNewMember(newMemberData);
-    }
-
-    onLogin({
-      role: 'member',
-      memberId: newId,
-      userName: newMemberData.nama,
-      businessName: newMemberData.usaha
     });
   };
 
@@ -314,14 +262,10 @@ export default function AuthPage({
 
               <button
                 type="button"
-                onClick={() => setActiveTab('register')}
-                className={`min-h-[44px] py-2.5 px-3 rounded-2xl transition-all flex items-center justify-center gap-2 text-center ${
-                  activeTab === 'register'
-                    ? 'bg-white text-nu-900 shadow-sm font-extrabold border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={() => onSwitchPortal && onSwitchPortal('register')}
+                className="min-h-[44px] py-2.5 px-3 rounded-2xl transition-all flex items-center justify-center gap-2 text-center text-slate-600 hover:text-slate-900 hover:bg-white/70"
               >
-                <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                <Store className="w-4 h-4 text-nu-800 flex-shrink-0" aria-hidden="true" />
                 <span>Daftar UMKM Baru</span>
               </button>
             </div>
@@ -542,8 +486,8 @@ export default function AuthPage({
                             <button
                               type="button"
                               onClick={() => {
-                                setActiveTab('register');
                                 setIsDropdownOpen(false);
+                                if (onSwitchPortal) onSwitchPortal('register');
                               }}
                               className="text-xs font-bold text-nu-800 hover:text-nu-900 underline"
                             >
@@ -644,108 +588,6 @@ export default function AuthPage({
 
               </form>
             )}
-
-            {/* FORM REGISTRASI ANGGOTA BARU */}
-                {activeTab === 'register' && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                    
-                    <div className="p-3 bg-amber-50 rounded-2xl border border-amber-300 text-xs text-amber-950 leading-relaxed">
-                      <strong className="block text-amber-900 font-extrabold mb-0.5">
-                        Pendaftaran UMKM Binaan Baru Fatayat NU
-                      </strong>
-                      Isi data usaha Anda di Desa Mersi. Akun akan langsung dibuat dan Anda dapat mulai mengisi draf persyaratan halal.
-                    </div>
-
-                    {regError && (
-                      <div className="p-3 bg-red-50 text-red-700 text-xs font-semibold rounded-xl border border-red-200">
-                        {regError}
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Nama Lengkap Pemilik:
-                        </label>
-                        <input
-                          type="text"
-                          value={regForm.nama}
-                          onChange={(e) => setRegForm({ ...regForm, nama: e.target.value })}
-                          placeholder="contoh: Ibu Nurul Hidayah"
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Nama Usaha / Merek:
-                        </label>
-                        <input
-                          type="text"
-                          value={regForm.usaha}
-                          onChange={(e) => setRegForm({ ...regForm, usaha: e.target.value })}
-                          placeholder="contoh: Sambel Roa Mersi"
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Kategori Produk:
-                        </label>
-                        <select
-                          value={regForm.kategori}
-                          onChange={(e) => setRegForm({ ...regForm, kategori: e.target.value })}
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
-                        >
-                          <option value="Kudapan Kering">Kudapan Kering / Keripik</option>
-                          <option value="Makanan Basah">Makanan Basah / Roti</option>
-                          <option value="Minuman">Minuman Segar / Jamu</option>
-                          <option value="Olahan Sambal">Olahan Sambal / Bumbu</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          Nomor WhatsApp Aktif:
-                        </label>
-                        <input
-                          type="text"
-                          value={regForm.kontak}
-                          onChange={(e) => setRegForm({ ...regForm, kontak: e.target.value })}
-                          placeholder="081234567899"
-                          className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Alamat Dapur / Produksi di Desa Mersi:
-                      </label>
-                      <input
-                        type="text"
-                        value={regForm.alamat}
-                        onChange={(e) => setRegForm({ ...regForm, alamat: e.target.value })}
-                        placeholder="contoh: RT 03 RW 02 Desa Mersi, Purwokerto Timur"
-                        className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-nu-800 hover:bg-nu-900 text-white font-black text-sm transition-all shadow-md shadow-nu-900/20 flex items-center justify-center gap-2 active:scale-98"
-                    >
-                      <Sparkles className="w-4 h-4 text-amber-300" />
-                      <span>Daftarkan Usaha & Buka Dashboard Mandiri</span>
-                    </button>
-
-                  </form>
-                )}
               </>
             )}
 

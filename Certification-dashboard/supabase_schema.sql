@@ -22,6 +22,7 @@ CREATE TABLE public.members (
     kontak VARCHAR(50),
     alamat TEXT,
     nib VARCHAR(50) DEFAULT '-',
+    pin VARCHAR(20) DEFAULT '123456',
     
     -- Pilar 1: Legalitas Usaha
     ktp_pemilik BOOLEAN DEFAULT TRUE,
@@ -106,11 +107,20 @@ CREATE POLICY "Member can update own data"
     USING (public.get_my_role() = 'member' AND id = public.get_my_member_id())
     WITH CHECK (public.get_my_role() = 'member' AND id = public.get_my_member_id());
 
--- 3. Insert & Delete: Hanya Admin
+-- 3. Insert & Delete: Admin + Pendaftaran mandiri UMKM baru
 CREATE POLICY "Admin can insert members"
     ON public.members FOR INSERT
     TO authenticated
     WITH CHECK (public.get_my_role() = 'admin');
+
+CREATE POLICY "Public can register new member"
+    ON public.members FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (
+        id IS NOT NULL
+        AND length(trim(nama)) > 0
+        AND length(trim(usaha)) > 0
+    );
 
 CREATE POLICY "Admin can delete members"
     ON public.members FOR DELETE
