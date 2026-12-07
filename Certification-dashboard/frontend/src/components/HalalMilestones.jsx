@@ -16,7 +16,7 @@ export default function HalalMilestones({ milestones = [] }) {
             Tahapan Sertifikasi Halal
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-            Urutan 5 tahap menuju pengajuan Sertifikat Halal BPJPH jalur Self-Declare.
+            5 tahap pengajuan sertifikat halal jalur Self-Declare.
           </p>
         </div>
         <span className="self-start sm:self-center text-xs font-bold text-nu-800 bg-nu-50 border border-nu-200 px-3 py-1 rounded-md shrink-0">

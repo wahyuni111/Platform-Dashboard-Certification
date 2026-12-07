@@ -10,10 +10,10 @@ export default function BottleneckList({ bottlenecks = [] }) {
         </div>
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-800">
-            Analisis Bottlenecks Utama (Titik Hambatan Kritis)
+            Kendala Terbanyak
           </h2>
-          <p className="text-xs text-slate-500">
-            5 hambatan dokumen sertifikasi terbanyak yang dihadapi anggota Fatayat NU Desa Mersi
+          <p className="text-xs text-slate-600">
+            Dokumen yang paling sering belum lengkap
           </p>
         </div>
       </div>

@@ -60,11 +60,8 @@ export default function CategoryChart({ categories }) {
         </div>
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-800">
-            Distribusi Kategori Produk Olahan
+            Kategori Produk
           </h2>
-          <p className="text-xs text-slate-500">
-            Komposisi usaha binaan Fatayat NU Mersi
-          </p>
         </div>
       </div>
 

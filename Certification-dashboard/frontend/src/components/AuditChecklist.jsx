@@ -218,24 +218,24 @@ export default function AuditChecklist({ member, isAdmin = false, onToggleCriter
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
         <div>
           <h2 id="kriteria-heading" className="text-base sm:text-lg font-extrabold text-slate-900">
-            Rincian 4 Pilar Persyaratan SJPH ({totalPassed}/{totalItems} Terpenuhi)
+            Syarat Sertifikasi Halal ({totalPassed}/{totalItems})
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             {canEdit
-              ? 'Mode Pengurus: klik butir kriteria di bawah untuk memverifikasi dan memperbarui skor secara langsung.'
-              : 'Status kelengkapan persyaratan usaha Anda. Verifikasi dan centang progres hanya dilakukan oleh pengurus/pendamping.'}
+              ? 'Klik syarat di bawah untuk mengubah status verifikasi.'
+              : 'Status kelengkapan persyaratan usaha Anda.'}
           </p>
         </div>
 
         {canEdit ? (
           <span className="self-start sm:self-center inline-flex items-center gap-1.5 text-xs font-bold text-nu-800 bg-nu-50 border border-nu-200 px-3 py-1.5 rounded-md shrink-0">
             <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Mode Verifikasi Pengurus</span>
+            <span>Mode Pengurus</span>
           </span>
         ) : (
           <span className="self-start sm:self-center inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-md shrink-0">
             <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Hanya Baca (Pelaku Usaha)</span>
+            <span>Hanya Baca</span>
           </span>
         )}
       </div>

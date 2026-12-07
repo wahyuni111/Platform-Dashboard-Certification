@@ -82,12 +82,6 @@ export default function MemberDetailView({
               <span className="text-xs font-semibold bg-nu-50 text-nu-800 px-2.5 py-0.5 rounded border border-nu-200">
                 {member.kategori}
               </span>
-              {!isAdmin && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-                  <ShieldCheck className="w-3.5 h-3.5 text-nu-800" aria-hidden="true" />
-                  <span>Diverifikasi oleh Pengurus Fatayat NU</span>
-                </span>
-              )}
             </div>
 
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
@@ -139,7 +133,7 @@ export default function MemberDetailView({
                 {member.skor}%
               </span>
               <span className="text-xs text-slate-600">
-                dari 100% bobot BPJPH
+                dari 100%
               </span>
             </div>
 

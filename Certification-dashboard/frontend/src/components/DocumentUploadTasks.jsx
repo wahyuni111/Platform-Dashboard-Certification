@@ -18,7 +18,6 @@ import {
   KeyRound,
   Users,
   Award,
-  Sparkles,
   ArrowRight,
   Info
 } from 'lucide-react';
@@ -358,79 +357,64 @@ export default function DocumentUploadTasks({
 
   const progressPct = Math.round((completedSteps / totalSteps) * 100);
 
-  // Motivational message tailored for UMKM mothers
+  // Progress summary text
   const getMotivationalMessage = () => {
     if (completedSteps === 8) {
-      return 'MasyaAllah Tabarakallah! Seluruh berkas persyaratan sudah 100% lengkap dan siap diverifikasi oleh Auditor Halal.';
+      return 'Semua berkas persyaratan sudah lengkap dan siap diperiksa pendamping.';
     }
     if (completedSteps >= 6) {
-      return `Alhamdulillah, berkas Ibu/Bapak sudah siap ${progressPct}%! Tinggal ${totalSteps - completedSteps} langkah lagi siap verifikasi lapangan.`;
+      return `${progressPct}% berkas siap. Sisa ${totalSteps - completedSteps} langkah lagi.`;
     }
     if (completedSteps >= 3) {
-      return `Bagus sekali! Sudah ${completedSteps} dari ${totalSteps} persyaratan disiapkan. Yuk lanjutkan pengisian surat berikutnya.`;
+      return `${completedSteps} dari ${totalSteps} berkas sudah disiapkan. Lanjutkan berkas berikutnya.`;
     }
-    return `Selamat datang Bu/Pak! Mari lengkapi ${totalSteps} persyaratan sertifikasi halal bersama pendamping Fatayat NU Mersi.`;
+    return `Lengkapi ${totalSteps} berkas berikut untuk persiapan sertifikasi halal.`;
   };
 
   return (
     <div className="space-y-6 mb-8">
-      {/* ========================================================================= */}
-      {/* 1. DASHBOARD PROGRESS BERKAS (PENGGANTI TUGAS PENGISIAN 2 MINGGU)          */}
-      {/* ========================================================================= */}
-      <div className="bg-gradient-to-br from-white via-nu-50/30 to-emerald-50/40 rounded-3xl border-2 border-nu-200 p-5 sm:p-7 shadow-sm">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
         
         {/* Top Header of Progress Dashboard */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-5 border-b border-nu-100">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-5 border-b border-slate-200">
           
           <div className="flex items-start gap-4">
-            {/* Visual Circular / Icon Badge */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-nu-800 to-nu-600 text-white flex items-center justify-center font-black shadow-md flex-shrink-0">
-              <FileCheck2 className="w-7 h-7 sm:w-8 sm:h-8 text-amber-300" />
-              <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-400 text-nu-950 text-[10px] font-black flex items-center justify-center border-2 border-white">
-                {completedSteps}
-              </span>
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-nu-800 text-white flex items-center justify-center flex-shrink-0">
+              <FileCheck2 className="w-6 h-6 sm:w-7 sm:h-7 text-amber-300" aria-hidden="true" />
             </div>
 
             <div>
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-nu-800 text-white tracking-wide uppercase">
-                  Progress Kesiapan Berkas
-                </span>
-                <span className="text-xs font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">
-                  SIM-HALAL Fatayat NU
-                </span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                Pusat Dokumen & Kelengkapan Sertifikasi Halal
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                Berkas Persyaratan
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
                 {getMotivationalMessage()}
               </p>
             </div>
           </div>
 
-          {/* Big Progress Counter Box */}
-          <div className="flex items-center gap-4 bg-white px-5 py-3.5 rounded-2xl border-2 border-nu-200/80 shadow-sm self-start md:self-auto">
+          {/* Progress Counter Box */}
+          <div className="flex items-center gap-4 bg-slate-50 px-5 py-3.5 rounded-2xl border border-slate-200 self-start md:self-auto">
             <div className="text-right">
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Kelengkapan Dokumen:
+              <div className="text-[11px] font-bold text-slate-600">
+                Kelengkapan Berkas
               </div>
-              <div className="text-base sm:text-lg font-black text-nu-900">
+              <div className="text-base sm:text-lg font-extrabold text-nu-900">
                 <span className="text-2xl font-mono text-nu-800">{completedSteps}</span>
-                <span className="text-slate-400 font-mono"> / {totalSteps} Selesai</span>
+                <span className="text-slate-500 font-mono"> / {totalSteps}</span>
               </div>
             </div>
 
             {/* Circular Percentage Meter */}
             <div className="relative w-14 h-14 flex items-center justify-center">
-              <svg className="w-14 h-14 -rotate-90">
+              <svg className="w-14 h-14 -rotate-90" aria-hidden="true">
                 <circle
                   cx="28"
                   cy="28"
                   r="24"
                   stroke="currentColor"
                   strokeWidth="5"
-                  className="text-slate-100"
+                  className="text-slate-200"
                   fill="transparent"
                 />
                 <circle
@@ -442,11 +426,11 @@ export default function DocumentUploadTasks({
                   strokeDasharray={150.8}
                   strokeDashoffset={150.8 - (150.8 * progressPct) / 100}
                   strokeLinecap="round"
-                  className="text-nu-700 transition-all duration-700"
+                  className="text-nu-800 transition-all duration-700"
                   fill="transparent"
                 />
               </svg>
-              <span className="absolute font-black text-xs sm:text-sm text-nu-900 font-mono">
+              <span className="absolute font-bold text-xs sm:text-sm text-nu-900 font-mono">
                 {progressPct}%
               </span>
             </div>
@@ -457,76 +441,61 @@ export default function DocumentUploadTasks({
         {/* Visual Progress Bar Strip */}
         <div className="mt-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span className="flex items-center gap-1.5 text-nu-900 font-extrabold">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              Alur Pengisian Berkas (Langkah 1 s/d {totalSteps})
+            <span className="text-slate-700">
+              Progres kelengkapan ({completedSteps} dari {totalSteps})
             </span>
-            <span className="text-nu-800 font-mono font-black">{progressPct}% Terpenuhi</span>
+            <span className="text-nu-800 font-mono">{progressPct}%</span>
           </div>
 
-          <div className="w-full bg-slate-200/80 rounded-full h-3 overflow-hidden p-0.5">
+          <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-emerald-600 to-nu-700 h-full rounded-full transition-all duration-500 shadow-sm"
+              className="bg-nu-800 h-full rounded-full transition-all duration-500"
               style={{ width: `${progressPct}%` }}
             ></div>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
-            <span className="font-semibold text-nu-800">
-              Langkah 1-3: Akun & Legalitas Dasar
-            </span>
-            <span className="hidden sm:inline font-bold text-slate-300">&bull;</span>
-            <span className="font-semibold text-nu-800">
-              Langkah 4-8: Surat Persyaratan & Template Halal
-            </span>
-            <span className="font-bold text-emerald-700 flex items-center gap-1 ml-auto">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Tersimpan di SIM-HALAL untuk Kunjungan Lapangan
-            </span>
-          </div>
         </div>
 
-        {/* Quick Filter Pill Buttons (Ibu/Bapak Friendly) */}
-        <div className="mt-5 pt-4 border-t border-nu-100 flex flex-wrap items-center gap-2">
+        {/* Quick Filter Pill Buttons */}
+        <div className="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-slate-600 mr-1">Tampilkan:</span>
           
           <button
             type="button"
             onClick={() => setActiveTabFilter('all')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${
               activeTabFilter === 'all'
-                ? 'bg-nu-800 text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-nu-400'
+                ? 'bg-nu-800 text-white'
+                : 'bg-white text-slate-700 border border-slate-300 hover:border-nu-600'
             }`}
           >
-            <span>Semua Langkah ({totalSteps})</span>
+            <span>Semua ({totalSteps})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTabFilter('legalitas')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${
               activeTabFilter === 'legalitas'
-                ? 'bg-nu-800 text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-nu-400'
+                ? 'bg-nu-800 text-white'
+                : 'bg-white text-slate-700 border border-slate-300 hover:border-nu-600'
             }`}
           >
-            <span>1. Akun & Legalitas (3)</span>
+            <span>Akun &amp; Legalitas (3)</span>
             {(emailSaved && (uploadsState['nib'] || member.has_valid_nib) && (uploadsState['sihalal'] || member.sihalal)) && (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTabFilter('dokumen')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${
               activeTabFilter === 'dokumen'
-                ? 'bg-nu-800 text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-nu-400'
+                ? 'bg-nu-800 text-white'
+                : 'bg-white text-slate-700 border border-slate-300 hover:border-nu-600'
             }`}
           >
-            <span>2. Dokumen & Surat Halal (5)</span>
+            <span>Dokumen &amp; Surat (5)</span>
           </button>
         </div>
 
@@ -538,23 +507,18 @@ export default function DocumentUploadTasks({
       {/* ========================================================================= */}
       {(activeTabFilter === 'all' || activeTabFilter === 'legalitas') && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-nu-800 text-white text-sm font-black flex items-center justify-center shadow-sm">
-                1
-              </span>
-              <div>
-                <h4 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                  Tahap 1: Akun & Legalitas Dasar
-                </h4>
-                <p className="text-xs text-slate-500 font-medium">
-                  Pastikan email dan perizinan dasar siap sebelum mengurus dokumen halal
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-bold text-nu-800 bg-nu-100 px-3 py-1 rounded-full">
-              Langkah 1 - 3
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-nu-800 text-white text-xs font-bold flex items-center justify-center">
+              1
             </span>
+            <div>
+              <h4 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                Akun &amp; Legalitas
+              </h4>
+              <p className="text-xs text-slate-600">
+                Siapkan email dan perizinan dasar sebelum mengurus dokumen halal
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -961,23 +925,18 @@ export default function DocumentUploadTasks({
       {/* ========================================================================= */}
       {(activeTabFilter === 'all' || activeTabFilter === 'dokumen') && (
         <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-nu-800 text-white text-sm font-black flex items-center justify-center shadow-sm">
-                2
-              </span>
-              <div>
-                <h4 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                  Tahap 2: Dokumen & Surat Persyaratan Halal
-                </h4>
-                <p className="text-xs text-slate-500 font-medium">
-                  Unduh draf resmi, lengkapi tanda tangan, lalu unggah dokumen/foto aslinya
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-bold text-nu-800 bg-nu-100 px-3 py-1 rounded-full">
-              Langkah 4 - 8
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-nu-800 text-white text-xs font-bold flex items-center justify-center">
+              2
             </span>
+            <div>
+              <h4 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                Dokumen &amp; Surat Persyaratan
+              </h4>
+              <p className="text-xs text-slate-600">
+                Unduh templat, lengkapi tanda tangan, lalu unggah berkasnya
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

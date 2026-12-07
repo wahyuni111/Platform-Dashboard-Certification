@@ -8,6 +8,7 @@ import PrintMemberReport from './components/PrintMemberReport';
 import PrintGroupReport from './components/PrintGroupReport';
 import AuthPage from './components/AuthPage';
 import RegisterUmkmPage from './components/RegisterUmkmPage';
+import LandingPage from './components/LandingPage';
 import defaultMembersData from '../../backend/data/members.json';
 import { recalculateMemberClient } from './utils/auditCalculator';
 import {
@@ -24,13 +25,14 @@ import {
 const AUTH_STORAGE_KEY = 'simhalal_auth_session';
 
 function detectInitialPortal() {
-  if (typeof window === 'undefined') return 'member';
+  if (typeof window === 'undefined') return 'landing';
   const path = window.location.pathname.toLowerCase();
   const host = window.location.hostname.toLowerCase();
   if (host.startsWith('admin.') || host.startsWith('admin-')) return 'admin';
   if (path.startsWith('/admin') || path.startsWith('/pengurus')) return 'admin';
   if (path.startsWith('/daftar') || path.startsWith('/register')) return 'register';
-  return 'member';
+  if (path.startsWith('/masuk') || path.startsWith('/login')) return 'member';
+  return 'landing';
 }
 
 export default function App() {
@@ -232,18 +234,21 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Switch between portal Pelaku Usaha (/), Daftar UMKM Baru (/daftar), and Portal Pengurus (/admin)
+  // Switch between Beranda (/), Masuk (/masuk), Daftar (/daftar), and Pengurus (/admin)
   const handleSwitchPortal = (targetPortal) => {
     const targetPath =
       targetPortal === 'admin'
         ? '/admin'
         : targetPortal === 'register'
           ? '/daftar'
-          : '/';
+          : targetPortal === 'member'
+            ? '/masuk'
+            : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
     setCurrentPortal(targetPortal);
+    window.scrollTo({ top: 0 });
   };
 
   // Restrict member from viewing /admin portal
@@ -423,13 +428,17 @@ export default function App() {
     window.print();
   };
 
-  // If not logged in, render either the dedicated clean Registration Page or the Auth Page
+  // If not logged in, render Landing Page, Registration Page, or Auth Page
   if (!authSession) {
+    if (currentPortal === 'landing') {
+      return <LandingPage onNavigate={handleSwitchPortal} />;
+    }
     if (currentPortal === 'register') {
       return (
         <RegisterUmkmPage
           members={members}
           onBackToLogin={() => handleSwitchPortal('member')}
+          onBackHome={() => handleSwitchPortal('landing')}
           onRegisterNewMember={handleRegisterNewMember}
           onEnterDashboard={handleLogin}
         />
@@ -502,15 +511,14 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="no-print border-t border-slate-200 bg-white py-6 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <footer className="no-print border-t border-slate-200 bg-white py-5 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-nu-900">SIM-HALAL</span>
-            <span>&bull;</span>
-            <span>PR Fatayat NU Desa Mersi, Purwokerto Timur</span>
+            <span className="font-bold text-nu-900">SIM-HALAL</span>
+            <span>PR Fatayat NU Desa Mersi</span>
           </div>
-          <div className="text-slate-400">
-            Sains Data untuk Masyarakat (SDUM) 2026 • Akses: {authSession?.role === 'admin' ? 'Pengurus Fatayat NU' : `Anggota UMKM (${authSession?.userName})`}
+          <div className="text-slate-500">
+            {authSession?.role === 'admin' ? 'Akun Pengurus' : authSession?.userName}
           </div>
         </div>
       </footer>

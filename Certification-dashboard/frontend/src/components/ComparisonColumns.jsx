@@ -13,17 +13,17 @@ export default function ComparisonColumns({ completedItems = [], pendingItems = 
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-emerald-900">
-              Sudah Terlaksana & Terverifikasi [V]
+              Sudah Terpenuhi
             </h3>
-            <p className="text-xs text-slate-500">
-              {completedItems.length} butir syarat audit telah lengkap dan sah
+            <p className="text-xs text-slate-600">
+              {completedItems.length} syarat terpenuhi
             </p>
           </div>
         </div>
 
         {completedItems.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">
-            Belum ada butir dokumen yang terverifikasi.
+          <div className="p-6 text-center text-xs text-slate-600 bg-slate-50 rounded-xl">
+            Belum ada syarat yang terpenuhi.
           </div>
         ) : (
           <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
@@ -62,17 +62,17 @@ export default function ComparisonColumns({ completedItems = [], pendingItems = 
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-amber-900">
-              Belum Terlaksana & Perlu Dilengkapi [X]
+              Perlu Dilengkapi
             </h3>
-            <p className="text-xs text-slate-500">
-              {pendingItems.length} butir dokumen/tindakan yang masih menjadi pekerjaan rumah
+            <p className="text-xs text-slate-600">
+              {pendingItems.length} syarat belum lengkap
             </p>
           </div>
         </div>
 
         {pendingItems.length === 0 ? (
-          <div className="p-6 text-center text-xs text-emerald-700 font-semibold bg-emerald-50 rounded-xl border border-emerald-200">
-            Alhamdulillah! Seluruh 18 indikator audit SJPH telah terpenuhi 100%. Tidak ada berkas yang kurang.
+          <div className="p-6 text-center text-xs text-emerald-800 font-semibold bg-emerald-50 rounded-xl border border-emerald-200">
+            Semua 18 syarat sertifikasi halal sudah terpenuhi.
           </div>
         ) : (
           <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
@@ -91,11 +91,11 @@ export default function ComparisonColumns({ completedItems = [], pendingItems = 
                     </span>
                   </div>
                   <p className="text-xs text-amber-900 font-medium mt-1">
-                    👉 Tindakan: {item.action}
+                    Tindakan: {item.action}
                   </p>
                 </div>
-                <span className="flex-shrink-0 text-amber-600 font-bold text-xs">
-                  [X]
+                <span className="flex-shrink-0 text-amber-700 font-bold text-xs">
+                  Kurang
                 </span>
               </div>
             ))}

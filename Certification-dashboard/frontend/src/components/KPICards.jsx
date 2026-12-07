@@ -6,54 +6,50 @@ export default function KPICards({ stats, onCardClick }) {
     {
       type: 'Siap Daftar',
       title: 'Siap Daftar',
-      sub: 'Skor ≥ 80% (Berkas Inti Lengkap)',
+      sub: 'Skor ≥ 80%',
       count: stats?.siap_daftar ?? 0,
       pct: stats?.siap_daftar_pct ?? 0,
       icon: CheckCircle2,
       border: 'border-emerald-200 hover:border-emerald-500',
-      bg: 'bg-emerald-50/60',
       text: 'text-emerald-800',
       badge: 'bg-emerald-100 text-emerald-800',
-      desc: 'Klik untuk lihat nominasi & cetak berkas BPJPH'
+      desc: 'Lihat daftar & cetak'
     },
     {
       type: 'Perlu Pendampingan',
       title: 'Perlu Pendampingan',
-      sub: 'Skor 50–79% (Perlu Bimbingan Dokumen)',
+      sub: 'Skor 50–79%',
       count: stats?.pendampingan ?? 0,
       pct: stats?.pendampingan_pct ?? 0,
       icon: AlertTriangle,
       border: 'border-amber-200 hover:border-amber-500',
-      bg: 'bg-amber-50/60',
       text: 'text-amber-800',
       badge: 'bg-amber-100 text-amber-800',
-      desc: 'Klik untuk agenda pendampingan PPH Ranting'
+      desc: 'Lihat daftar & cetak'
     },
     {
       type: 'Belum Siap',
       title: 'Belum Siap',
-      sub: 'Skor < 50% (Fasilitasi NIB Balai Desa)',
+      sub: 'Skor < 50%',
       count: stats?.belum_siap ?? 0,
       pct: stats?.belum_siap_pct ?? 0,
       icon: XCircle,
       border: 'border-rose-200 hover:border-rose-500',
-      bg: 'bg-rose-50/60',
       text: 'text-rose-800',
       badge: 'bg-rose-100 text-rose-800',
-      desc: 'Klik untuk target fasilitasi legalitas dasar'
+      desc: 'Lihat daftar & cetak'
     },
     {
       type: 'ALL',
       title: 'Total Terdata',
-      sub: 'Pelaku Usaha Anggota Fatayat NU Mersi',
+      sub: 'Semua pelaku usaha',
       count: stats?.total ?? 0,
       pct: 100,
       icon: Users,
       border: 'border-nu-200 hover:border-nu-600',
-      bg: 'bg-nu-50/60',
       text: 'text-nu-900',
       badge: 'bg-nu-100 text-nu-800',
-      desc: 'Klik untuk rekapitulasi data lengkap 45 UMKM'
+      desc: 'Lihat rekapitulasi'
     }
   ];
 
@@ -62,18 +58,19 @@ export default function KPICards({ stats, onCardClick }) {
       {cards.map((card) => {
         const Icon = card.icon;
         return (
-          <div
+          <button
+            type="button"
             key={card.type}
             onClick={() => onCardClick(card.type)}
-            className={`group relative p-5 rounded-2xl bg-white border ${card.border} shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between`}
+            className={`group relative w-full text-left p-5 rounded-2xl bg-white border ${card.border} shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden flex flex-col justify-between focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800`}
           >
             <div>
               <div className="flex items-center justify-between mb-3">
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${card.badge}`}>
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                   {card.title}
                 </span>
-                <span className="text-slate-400 group-hover:text-slate-600 transition-colors">
+                <span className="text-slate-500 group-hover:text-slate-700 transition-colors" aria-hidden="true">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
@@ -82,20 +79,20 @@ export default function KPICards({ stats, onCardClick }) {
                 <span className={`text-3xl sm:text-4xl font-extrabold ${card.text}`}>
                   {card.count}
                 </span>
-                <span className="text-sm font-semibold text-slate-500">
+                <span className="text-sm font-semibold text-slate-600">
                   Usaha ({card.pct}%)
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-slate-600 font-medium">
                 {card.sub}
               </p>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 group-hover:text-nu-700 font-medium transition-colors">
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 group-hover:text-nu-800 font-medium transition-colors w-full">
               <span>{card.desc}</span>
             </div>
-          </div>
+          </button>
         );
       })}
     </div>

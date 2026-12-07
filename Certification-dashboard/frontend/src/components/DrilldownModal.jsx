@@ -15,26 +15,22 @@ export default function DrilldownModal({
     switch (statusType) {
       case 'Siap Daftar':
         return {
-          title: 'Nominasi Pelaku Usaha: Siap Daftar BPJPH (Skor ≥ 80%)',
-          sub: 'Daftar anggota yang telah memenuhi syarat SJPH BPJPH dan siap diajukan penerbitan Sertifikat Halal Self-Declare.',
+          title: 'Siap Daftar (Skor ≥ 80%)',
           badge: 'bg-emerald-100 text-emerald-800 border-emerald-300'
         };
       case 'Perlu Pendampingan':
         return {
-          title: 'Agenda Prioritas: Pelaku Usaha Perlu Pendampingan Teknis (Skor 50-79%)',
-          sub: 'Daftar anggota yang memerlukan pendampingan pengurusan NIB, manual SJPH, dan bukti halal bumbu pabrik.',
+          title: 'Perlu Pendampingan (Skor 50-79%)',
           badge: 'bg-amber-100 text-amber-800 border-amber-300'
         };
       case 'Belum Siap':
         return {
-          title: 'Target Fasilitasi Dokumen Dasar: Belum Siap (Skor < 50%)',
-          sub: 'Daftar anggota prioritas fasilitasi pembuatan NIB OSS-RBA dan edukasi higienitas dasar di Balai Desa.',
+          title: 'Belum Siap (Skor < 50%)',
           badge: 'bg-rose-100 text-rose-800 border-rose-300'
         };
       default:
         return {
-          title: 'Rekapitulasi Seluruh Pelaku Usaha Terdata (Total 45 UMKM)',
-          sub: 'Daftar monitoring komprehensif seluruh anggota pelaku usaha terdata Pimpinan Ranting Fatayat NU Desa Mersi.',
+          title: `Semua Pelaku Usaha (${members.length})`,
           badge: 'bg-nu-100 text-nu-800 border-nu-300'
         };
     }
@@ -50,26 +46,25 @@ export default function DrilldownModal({
         <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/70">
           <div className="flex items-start gap-3">
             <div className="p-2.5 bg-nu-800 text-white rounded-xl shadow-sm mt-0.5">
-              <Users className="w-5 h-5" />
+              <Users className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold border mb-1.5 ${meta.badge}`}>
-                {statusType === 'ALL' ? 'Semua Anggota' : statusType} ({members.length} Usaha)
+                {statusType === 'ALL' ? 'Semua Usaha' : statusType} ({members.length} Usaha)
               </span>
               <h3 className="text-base sm:text-lg font-black text-slate-900">
                 {meta.title}
               </h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                {meta.sub}
-              </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+            aria-label="Tutup"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -126,25 +121,23 @@ export default function DrilldownModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs text-slate-500 font-medium">
-            Dokumen cetak resmi memuat Kop Surat Ranting & Kolom Tanda Tangan 3 Pihak
-          </div>
-
+        <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-end gap-3">
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <button
+              type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-300 transition-colors"
+              className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition-colors"
             >
               Tutup
             </button>
 
             <button
+              type="button"
               onClick={() => onPrintGroup(statusType)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-nu-800 hover:bg-nu-900 text-white shadow-md transition-all active:scale-95"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-nu-800 hover:bg-nu-900 text-white transition-colors"
             >
-              <Printer className="w-4 h-4" />
-              <span>Cetak / Unduh Berkas Rekap (PDF)</span>
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              <span>Cetak PDF</span>
             </button>
           </div>
         </div>

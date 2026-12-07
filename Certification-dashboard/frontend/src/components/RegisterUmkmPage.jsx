@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import defaultMembersData from '../../../backend/data/members.json';
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import AuthSplitLayout from './AuthSplitLayout';
 
 const KATEGORI_OPTIONS = [
   { value: 'Kudapan Kering', label: 'Kudapan Kering / Keripik' },
@@ -12,6 +13,7 @@ const KATEGORI_OPTIONS = [
 export default function RegisterUmkmPage({
   members = [],
   onBackToLogin,
+  onBackHome,
   onRegisterNewMember,
   onEnterDashboard
 }) {
@@ -155,120 +157,124 @@ export default function RegisterUmkmPage({
     }
   };
 
+  const footerLink = registeredMember ? null : (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+      <span>Sudah pernah mendaftar?</span>
+      <button
+        type="button"
+        onClick={onBackToLogin}
+        className="min-h-[44px] px-2 inline-flex items-center font-bold text-nu-800 hover:text-nu-900 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800 rounded"
+      >
+        Masuk di sini
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Top Bar */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-lg mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <AuthSplitLayout
+      title={registeredMember ? undefined : 'Daftar UMKM Baru'}
+      subtitle={
+        registeredMember
+          ? undefined
+          : 'Isi data usaha Anda untuk mendaftar pendampingan sertifikasi halal gratis di Desa Mersi.'
+      }
+      onBackHome={onBackHome || onBackToLogin}
+      footer={footerLink}
+    >
+      {!registeredMember && (
+        <div className="mb-5">
           <button
             type="button"
             onClick={onBackToLogin}
-            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-nu-800 hover:text-nu-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800 rounded-lg px-2 -ml-2 transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-bold text-nu-800 hover:text-nu-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800 rounded px-1 -ml-1"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Kembali</span>
+            <span>Kembali ke halaman masuk</span>
           </button>
-
-          <div className="text-right">
-            <p className="text-sm font-extrabold text-nu-900 leading-tight">SIM-HALAL</p>
-            <p className="text-xs text-slate-600 leading-tight">PR Fatayat NU Desa Mersi</p>
-          </div>
         </div>
-      </header>
+      )}
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 sm:px-6 pt-8 pb-20">
-        {registeredMember ? (
-          /* SUCCESS STATE */
-          <section
-            aria-labelledby="success-heading"
-            className="bg-white border border-slate-300 border-t-4 border-t-nu-800 rounded-xl shadow-nu p-6 sm:p-8"
-          >
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-nu-50 text-nu-800 mb-4">
-              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+      {registeredMember ? (
+        /* SUCCESS STATE */
+        <section
+          aria-labelledby="success-heading"
+          className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6"
+        >
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-nu-100 text-nu-800 mb-4">
+            <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+          </div>
+
+          <h1 id="success-heading" className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Pendaftaran Berhasil
+          </h1>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            {saveSource === 'supabase'
+              ? 'Data usaha Anda sudah tersimpan di database SIM-HALAL. Simpan nomor ID anggota di bawah ini untuk masuk kembali nanti.'
+              : saveSource === 'backend'
+                ? 'Data usaha Anda sudah tersimpan di server lokal SIM-HALAL. Simpan nomor ID anggota di bawah ini untuk masuk kembali nanti.'
+                : 'Data usaha Anda tersimpan sementara di perangkat ini karena server database sedang offline. Simpan nomor ID anggota di bawah ini.'}
+          </p>
+
+          <dl className="mt-5 bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-slate-600">ID Anggota</dt>
+              <dd className="font-mono font-bold text-nu-800 bg-nu-50 px-2.5 py-1 rounded">
+                {registeredMember.id}
+              </dd>
             </div>
-
-            <h1 id="success-heading" className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Pendaftaran Berhasil
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
-              {saveSource === 'supabase'
-                ? 'Data usaha Anda sudah tersimpan di database SIM-HALAL. Simpan nomor ID anggota di bawah ini untuk masuk kembali nanti.'
-                : saveSource === 'backend'
-                  ? 'Data usaha Anda sudah tersimpan di server lokal SIM-HALAL. Simpan nomor ID anggota di bawah ini untuk masuk kembali nanti.'
-                  : 'Data usaha Anda tersimpan sementara di perangkat ini karena server database sedang offline. Simpan nomor ID anggota di bawah ini.'}
-            </p>
-
-            <dl className="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-600">ID Anggota</dt>
-                <dd className="font-mono font-bold text-nu-800 bg-nu-50 px-2.5 py-1 rounded">
-                  {registeredMember.id}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                <dt className="text-slate-600">Pemilik Usaha</dt>
-                <dd className="font-semibold text-slate-900 text-right">{registeredMember.nama}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                <dt className="text-slate-600">Nama Usaha</dt>
-                <dd className="font-semibold text-slate-900 text-right">{registeredMember.usaha}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                <dt className="text-slate-600">Kategori</dt>
-                <dd className="font-semibold text-slate-900 text-right">{registeredMember.kategori}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                <dt className="text-slate-600">Status NIB</dt>
-                <dd className="font-semibold text-slate-900 text-right">
-                  {registeredMember.has_valid_nib ? registeredMember.nib : 'Belum punya NIB'}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-6 space-y-3">
-              <button
-                type="button"
-                onClick={() =>
-                  onEnterDashboard &&
-                  onEnterDashboard({
-                    role: 'member',
-                    memberId: registeredMember.id,
-                    userName: registeredMember.nama,
-                    businessName: registeredMember.usaha
-                  })
-                }
-                className="w-full min-h-[48px] px-5 py-3 rounded-lg bg-nu-800 hover:bg-nu-900 active:bg-nu-900 text-white font-bold text-base transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
-              >
-                Lanjut ke Dashboard Saya
-              </button>
-
-              <button
-                type="button"
-                onClick={onBackToLogin}
-                className="w-full min-h-[44px] px-5 py-2.5 rounded-lg border border-slate-400 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-900 font-semibold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
-              >
-                Kembali ke Halaman Masuk
-              </button>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <dt className="text-slate-600">Pemilik Usaha</dt>
+              <dd className="font-semibold text-slate-900 text-right">{registeredMember.nama}</dd>
             </div>
-          </section>
-        ) : (
-          /* REGISTRATION FORM */
-          <>
-            <div className="mb-6">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Daftar UMKM Baru
-              </h1>
-              <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
-                Isi data usaha Anda untuk mendaftar pendampingan sertifikasi halal gratis (SEHATI) di Desa Mersi.
-              </p>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <dt className="text-slate-600">Nama Usaha</dt>
+              <dd className="font-semibold text-slate-900 text-right">{registeredMember.usaha}</dd>
             </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <dt className="text-slate-600">Kategori</dt>
+              <dd className="font-semibold text-slate-900 text-right">{registeredMember.kategori}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+              <dt className="text-slate-600">Status NIB</dt>
+              <dd className="font-semibold text-slate-900 text-right">
+                {registeredMember.has_valid_nib ? registeredMember.nib : 'Belum punya NIB'}
+              </dd>
+            </div>
+          </dl>
 
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="bg-white border border-slate-300 border-t-4 border-t-nu-800 rounded-xl shadow-nu p-5 sm:p-7 space-y-6"
+          <div className="mt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() =>
+                onEnterDashboard &&
+                onEnterDashboard({
+                  role: 'member',
+                  memberId: registeredMember.id,
+                  userName: registeredMember.nama,
+                  businessName: registeredMember.usaha
+                })
+              }
+              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-nu-800 hover:bg-nu-900 active:bg-nu-900 text-white font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
             >
+              Lanjut ke Dashboard Saya
+            </button>
+
+            <button
+              type="button"
+              onClick={onBackToLogin}
+              className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
+            >
+              Kembali ke Halaman Masuk
+            </button>
+          </div>
+        </section>
+      ) : (
+        /* REGISTRATION FORM */
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-5"
+        >
               {submitError && (
                 <div
                   role="alert"
@@ -552,27 +558,13 @@ export default function RegisterUmkmPage({
                   type="submit"
                   disabled={isSubmitting}
                   aria-busy={isSubmitting}
-                  className="w-full min-h-[48px] px-5 py-3 rounded-lg bg-nu-800 hover:bg-nu-900 active:bg-nu-900 disabled:bg-slate-400 text-white font-bold text-base transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
+                  className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-nu-800 hover:bg-nu-900 active:bg-nu-900 disabled:bg-slate-400 text-white font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800"
                 >
                   {isSubmitting ? 'Menyimpan pendaftaran...' : 'Daftarkan Usaha Saya'}
                 </button>
               </div>
             </form>
-
-            {/* Footer Login Link */}
-            <div className="mt-6 text-center text-sm text-slate-600">
-              <span>Sudah pernah mendaftar? </span>
-              <button
-                type="button"
-                onClick={onBackToLogin}
-                className="min-h-[44px] px-1.5 inline-flex items-center font-bold text-nu-800 hover:text-nu-900 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nu-800 rounded"
-              >
-                Masuk di sini
-              </button>
-            </div>
-          </>
-        )}
-      </main>
-    </div>
+      )}
+    </AuthSplitLayout>
   );
 }

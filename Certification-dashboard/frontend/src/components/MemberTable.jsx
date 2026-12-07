@@ -34,10 +34,10 @@ export default function MemberTable({ members = [], onSelectMember }) {
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Tabel Master Monitoring Kesiapan Anggota
+              Daftar UMKM
             </h2>
-            <p className="text-xs text-slate-500">
-              Menampilkan {members.length} pelaku usaha berdasarkan filter pencarian
+            <p className="text-xs text-slate-600">
+              {members.length} usaha ditampilkan
             </p>
           </div>
         </div>
@@ -48,18 +48,18 @@ export default function MemberTable({ members = [], onSelectMember }) {
           <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
             <tr>
               <th className="py-3 px-3 sm:px-4 text-center w-12">No</th>
-              <th className="py-3 px-3 sm:px-4">ID & Pelaku Usaha</th>
-              <th className="py-3 px-3 sm:px-4">Kategori & Alamat</th>
-              <th className="py-3 px-3 sm:px-4">NIB OSS-RBA</th>
-              <th className="py-3 px-3 sm:px-4">Skor & Kelayakan BPJPH</th>
-              <th className="py-3 px-3 sm:px-4 text-center">Aksi Cepat</th>
+              <th className="py-3 px-3 sm:px-4">Pelaku Usaha</th>
+              <th className="py-3 px-3 sm:px-4">Kategori &amp; Alamat</th>
+              <th className="py-3 px-3 sm:px-4">NIB</th>
+              <th className="py-3 px-3 sm:px-4">Skor Kesiapan</th>
+              <th className="py-3 px-3 sm:px-4 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {members.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-400">
-                  Tidak ada anggota yang sesuai dengan kriteria filter saat ini.
+                <td colSpan={6} className="py-8 text-center text-slate-600">
+                  Tidak ada usaha yang sesuai filter saat ini.
                 </td>
               </tr>
             ) : (
