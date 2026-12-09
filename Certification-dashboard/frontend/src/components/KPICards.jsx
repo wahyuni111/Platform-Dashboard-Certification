@@ -44,7 +44,7 @@ export default function KPICards({ stats, onCardClick }) {
       title: 'Total Terdata',
       sub: 'Semua pelaku usaha',
       count: stats?.total ?? 0,
-      pct: 100,
+      pct: stats?.total > 0 ? 100 : 0,
       icon: Users,
       border: 'border-nu-200 hover:border-nu-600',
       text: 'text-nu-900',

@@ -11,7 +11,7 @@ const API_BASE = '/api';
 /**
  * Fetch wrapper dengan auto-retry untuk local backend
  */
-async function fetchWithRetry(url, options = {}, retries = 3, delay = 600) {
+async function fetchWithRetry(url, options = {}, retries = 2, delay = 500) {
   for (let i = 0; i < retries; i++) {
     try {
       const res = await fetch(url, options);
@@ -38,7 +38,7 @@ function enrichMemberPhone(m) {
   const clean = kontak.replace(/[^0-9]/g, '');
   let cleanWa = clean;
   if (clean.startsWith('0')) cleanWa = '62' + clean.slice(1);
-  else if (!clean.startsWith('62')) cleanWa = '62' + clean;
+  else if (clean && !clean.startsWith('62')) cleanWa = '62' + clean;
 
   let formatted = kontak;
   if (clean.length === 12) {
@@ -69,7 +69,7 @@ export async function fetchMembers(category = 'ALL', status = 'ALL', search = ''
       }
 
       const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         let results = data.map((item) =>
           recalculateMemberClient(enrichMemberPhone(item))
         );
@@ -80,7 +80,9 @@ export async function fetchMembers(category = 'ALL', status = 'ALL', search = ''
             (m) =>
               (m.nama && m.nama.toLowerCase().includes(q)) ||
               (m.usaha && m.usaha.toLowerCase().includes(q)) ||
-              (m.nib && m.nib.toLowerCase().includes(q))
+              (m.id && m.id.toLowerCase().includes(q)) ||
+              (m.nib && m.nib.toLowerCase().includes(q)) ||
+              (m.kategori && m.kategori.toLowerCase().includes(q))
           );
         }
         return results;
@@ -98,13 +100,16 @@ export async function fetchMembers(category = 'ALL', status = 'ALL', search = ''
 
   const res = await fetchWithRetry(`${API_BASE}/members?${params.toString()}`);
   if (!res.ok) throw new Error('Gagal memuat daftar anggota');
-  return res.json();
+  const json = await res.json();
+  return Array.isArray(json) ? json : [];
 }
 
 /**
  * 2. Ambil Detail Anggota Berdasarkan ID
  */
 export async function fetchMember(id) {
+  if (!id) return null;
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase
@@ -115,6 +120,9 @@ export async function fetchMember(id) {
 
       if (!error && data) {
         return recalculateMemberClient(enrichMemberPhone(data));
+      }
+      if (error && error.code === 'PGRST116') {
+        return null;
       }
     } catch (err) {
       console.warn('Supabase fetchMember fallback:', err.message);
@@ -133,11 +141,11 @@ export async function registerMember(memberInput) {
   const basePayload = {
     nama: String(memberInput.nama || '').trim(),
     usaha: String(memberInput.usaha || '').trim(),
-    kategori: memberInput.kategori || 'Kudapan Kering',
+    kategori: String(memberInput.kategori || '').trim() || 'Kudapan Kering',
     kontak: String(memberInput.kontak || '').trim(),
     alamat: String(memberInput.alamat || '').trim(),
     nib: String(memberInput.nib || '-').trim() || '-',
-    pin: String(memberInput.pin || '123456').trim() || '123456',
+    pin: String(memberInput.pin || '').trim(),
     ktp_pemilik: true,
     kbli: Boolean(memberInput.kbli),
     sihalal: false,
@@ -160,7 +168,7 @@ export async function registerMember(memberInput) {
   // 1. Coba simpan langsung ke Supabase
   if (isSupabaseConfigured && supabase) {
     try {
-      // Cari nomor FTY tertinggi agar ID selalu unik
+      // Cari nomor FTY tertinggi agar ID selalu unik (mulai dari FTY-001 saat kosong)
       const { data: existingRows, error: idErr } = await supabase
         .from('members')
         .select('id');
@@ -269,7 +277,6 @@ export async function registerMember(memberInput) {
 export async function toggleCriterion(id, field) {
   if (isSupabaseConfigured && supabase) {
     try {
-      // Ambil record saat ini
       const { data: current, error: getErr } = await supabase
         .from('members')
         .select('*')
@@ -287,10 +294,8 @@ export async function toggleCriterion(id, field) {
           updatedRaw[field] = !current[field];
         }
 
-        // Kalkulasi skor & status baru
         const recalculated = recalculateMemberClient(updatedRaw);
 
-        // Update ke database Supabase
         const { data: saved, error: updateErr } = await supabase
           .from('members')
           .update({
@@ -312,7 +317,6 @@ export async function toggleCriterion(id, field) {
     }
   }
 
-  // Fallback
   const res = await fetchWithRetry(`${API_BASE}/members/${id}/toggle`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -365,7 +369,7 @@ export async function fetchStats() {
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase.from('members').select('*');
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         const enriched = data.map((m) => recalculateMemberClient(m));
         return calculateStatsClient(enriched);
       }
@@ -386,7 +390,7 @@ export async function fetchBottlenecks() {
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase.from('members').select('*');
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         const enriched = data.map((m) => recalculateMemberClient(m));
         return calculateBottlenecksClient(enriched);
       }
@@ -407,7 +411,7 @@ export async function fetchCategories() {
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase.from('members').select('*');
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         return calculateCategoriesClient(data);
       }
     } catch (err) {

@@ -138,7 +138,7 @@ export default function LandingPage({ onNavigate }) {
                     alt="Produk pangan olahan UMKM binaan Desa Mersi seperti keripik tempe, rempeyek, dan kue basah dalam kemasan rapi"
                     width={896}
                     height={1200}
-                    fetchPriority="high"
+                    fetchpriority="high"
                     className="w-full h-full object-cover object-center"
                   />
                 </div>

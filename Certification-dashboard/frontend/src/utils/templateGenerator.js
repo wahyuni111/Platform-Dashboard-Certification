@@ -122,7 +122,7 @@ Dengan ini mengajukan permohonan penerbitan <strong>Sertifikat Halal</strong> me
 
 export function downloadPanduanSJPH(member = {}) {
   const memberName = member.nama || 'Pelaku Usaha';
-  const businessName = member.usaha || 'Keripik Tempe Barokah';
+  const businessName = member.usaha || 'Nama Usaha';
 
   const content = `<!DOCTYPE html>
 <html>
@@ -204,7 +204,7 @@ Kami berkomitmen secara sungguh-sungguh untuk:
       <td style="border: none; width: 50%; text-align: center;">
         Penyelia Halal,
         <div style="height: 60px;"></div>
-        <strong>( ${member.penyelia_nama || 'Ahmad Fauzi'} )</strong>
+        <strong>( ${member.penyelia_nama || memberName} )</strong>
       </td>
       <td style="border: none; width: 50%; text-align: center;">
         Pimpinan Usaha,
@@ -268,8 +268,8 @@ export function downloadBahanExcelBlob(filename = 'Template_Daftar_Bahan_dan_Pro
 
 export function downloadSKPenyeliaTemplate(member = {}) {
   const memberName = member.nama || 'Ibu Pelaku Usaha';
-  const supervisorName = member.penyelia_nama || 'Ahmad Fauzi';
-  const businessName = member.usaha || 'Keripik Tempe Barokah';
+  const supervisorName = member.penyelia_nama || memberName;
+  const businessName = member.usaha || 'Nama Usaha';
 
   const content = `<!DOCTYPE html>
 <html>
@@ -366,7 +366,7 @@ Tugas dan Tanggung Jawab Penyelia Halal:
 
 export function downloadIkrarTemplate(member = {}) {
   const memberName = member.nama || 'Ibu Pelaku Usaha';
-  const businessName = member.usaha || 'Keripik Tempe Barokah';
+  const businessName = member.usaha || 'Nama Usaha';
   const address = member.alamat || 'Desa Mersi RT 02 RW 01, Purwokerto Timur';
 
   const content = `<!DOCTYPE html>

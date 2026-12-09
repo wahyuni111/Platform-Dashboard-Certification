@@ -52,18 +52,24 @@ export default function Header({
             ) : (
               /* ADMIN USER: FULL UNRESTRICTED DROPDOWN TO SELECT ANY MEMBER */
               <>
-                <div className="relative w-[124px] sm:w-auto sm:min-w-[240px]">
+                <div className="relative w-[136px] sm:w-auto sm:min-w-[240px]">
                   <select
                     id="memberSelect"
+                    aria-label="Pilih pelaku usaha"
                     value={selectedMemberId || ''}
+                    disabled={members.length === 0}
                     onChange={(e) => onSelectMember(e.target.value)}
-                    className="w-full min-h-[44px] sm:min-h-0 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 hover:border-nu-500 text-slate-800 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 focus:ring-2 focus:ring-nu-600/30 focus:border-nu-600 outline-none transition-all cursor-pointer truncate"
+                    className="w-full min-h-[44px] sm:min-h-[40px] text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 hover:border-nu-500 disabled:bg-slate-100 disabled:text-slate-600 text-slate-800 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-nu-800 transition-colors truncate"
                   >
-                    {members.map(m => (
-                      <option key={m.id} value={m.id}>
-                        [{m.id}] {m.nama} • {m.usaha}
-                      </option>
-                    ))}
+                    {members.length === 0 ? (
+                      <option value="">Belum ada UMKM terdaftar</option>
+                    ) : (
+                      members.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          [{m.id}] {m.nama} • {m.usaha}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 

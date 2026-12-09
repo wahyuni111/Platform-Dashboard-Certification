@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -468,6 +469,9 @@ func (s *Store) Load() error {
 		return err
 	}
 
+	if members == nil {
+		members = make([]Member, 0)
+	}
 	for i := range members {
 		RecalculateMember(&members[i])
 	}
@@ -502,7 +506,8 @@ func (s *Store) GetAll(category, status, search string) []Member {
 			usahaMatch := strings.Contains(strings.ToLower(m.Usaha), search)
 			idMatch := strings.Contains(strings.ToLower(m.ID), search)
 			nibMatch := strings.Contains(strings.ToLower(m.NIB), search)
-			if !nameMatch && !usahaMatch && !idMatch && !nibMatch {
+			katMatch := strings.Contains(strings.ToLower(m.Kategori), search)
+			if !nameMatch && !usahaMatch && !idMatch && !nibMatch && !katMatch {
 				continue
 			}
 		}
@@ -649,15 +654,15 @@ func (s *Store) Create(input Member) (*Member, error) {
 	}
 	input.ID = fmt.Sprintf("FTY-%03d", maxNum+1)
 
-	if strings.TrimSpace(input.Kategori) == "" {
+	input.Kategori = strings.TrimSpace(input.Kategori)
+	if input.Kategori == "" {
 		input.Kategori = "Kudapan Kering"
 	}
-	if strings.TrimSpace(input.NIB) == "" {
+	input.NIB = strings.TrimSpace(input.NIB)
+	if input.NIB == "" {
 		input.NIB = "-"
 	}
-	if strings.TrimSpace(input.PIN) == "" {
-		input.PIN = "123456"
-	}
+	input.PIN = strings.TrimSpace(input.PIN)
 
 	// Default initial halal readiness values for newly registered UMKM
 	input.KtpPemilik = true
@@ -799,33 +804,74 @@ func (s *Store) GetCategories() CategoryDistribution {
 
 	total := len(s.members)
 	if total == 0 {
-		return CategoryDistribution{}
+		return CategoryDistribution{
+			Labels:      []string{},
+			Data:        []int{},
+			Percentages: []int{},
+			Colors:      []string{},
+		}
 	}
 
-	kudapan := 0
-	basah := 0
-	minuman := 0
-
+	counts := make(map[string]int)
 	for _, m := range s.members {
-		switch m.Kategori {
-		case "Kudapan Kering":
-			kudapan++
-		case "Makanan Basah":
-			basah++
-		case "Minuman":
-			minuman++
+		kat := strings.TrimSpace(m.Kategori)
+		if kat == "" {
+			kat = "Lainnya"
 		}
+		counts[kat]++
+	}
+
+	type catEntry struct {
+		label string
+		count int
+	}
+	entries := make([]catEntry, 0, len(counts))
+	for label, count := range counts {
+		entries = append(entries, catEntry{label: label, count: count})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].count != entries[j].count {
+			return entries[i].count > entries[j].count
+		}
+		return entries[i].label < entries[j].label
+	})
+
+	colorMap := map[string]string{
+		"Kudapan Kering": "#1E4D2B",
+		"Makanan Basah":  "#D97706",
+		"Minuman":        "#2563EB",
+		"Olahan Sambal":  "#DC2626",
+	}
+	extraColors := []string{
+		"#7C3AED", "#0D9488", "#DB2777", "#4F46E5",
+		"#059669", "#CA8A04", "#475569", "#EA580C",
 	}
 
 	calcPct := func(count int) int {
 		return int(math.Round(float64(count) * 100.0 / float64(total)))
 	}
 
+	labels := make([]string, 0, len(entries))
+	data := make([]int, 0, len(entries))
+	percentages := make([]int, 0, len(entries))
+	colors := make([]string, 0, len(entries))
+
+	for idx, entry := range entries {
+		labels = append(labels, entry.label)
+		data = append(data, entry.count)
+		percentages = append(percentages, calcPct(entry.count))
+		if c, ok := colorMap[entry.label]; ok {
+			colors = append(colors, c)
+		} else {
+			colors = append(colors, extraColors[idx%len(extraColors)])
+		}
+	}
+
 	return CategoryDistribution{
-		Labels:      []string{"Kudapan Kering", "Makanan Basah", "Minuman"},
-		Data:        []int{kudapan, basah, minuman},
-		Percentages: []int{calcPct(kudapan), calcPct(basah), calcPct(minuman)},
-		Colors:      []string{"#1E4D2B", "#D97706", "#3B82F6"},
+		Labels:      labels,
+		Data:        data,
+		Percentages: percentages,
+		Colors:      colors,
 	}
 }
 
@@ -916,7 +962,7 @@ func main() {
 			return
 		}
 		sendJSON(w, http.StatusOK, map[string]interface{}{
-			"message": "Dataset master 45 UMKM berhasil di-reset",
+			"message": "Data UMKM berhasil dimuat ulang",
 			"stats":   store.GetStats(),
 		})
 	})

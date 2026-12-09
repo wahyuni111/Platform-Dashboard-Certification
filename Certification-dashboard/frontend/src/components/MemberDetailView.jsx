@@ -9,21 +9,15 @@ import ActionBox from './ActionBox';
 
 export default function MemberDetailView({
   member,
+  totalMembers = 0,
   isAdmin = false,
   onToggleCriterion,
   onUpdateMemberData,
   onPrintAudit
 }) {
-  if (!member) {
-    return (
-      <div className="py-16 text-center text-slate-600 text-sm">
-        Silakan pilih anggota untuk melihat ringkasan progres sertifikasi.
-      </div>
-    );
-  }
-
   // Trigger celebration confetti if score reaches 100% (respect reduced motion)
   useEffect(() => {
+    if (!member) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -35,7 +29,24 @@ export default function MemberDetailView({
         origin: { y: 0.6 }
       });
     }
-  }, [member.skor]);
+  }, [member?.skor]);
+
+  if (!member) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 py-14 px-6 text-center shadow-sm">
+        <p className="text-base font-bold text-slate-900">
+          {totalMembers === 0
+            ? 'Belum ada UMKM terdaftar'
+            : 'Belum ada usaha yang dipilih'}
+        </p>
+        <p className="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">
+          {totalMembers === 0
+            ? 'Detail progres sertifikasi halal akan tampil di sini setelah pelaku usaha mendaftar.'
+            : 'Pilih salah satu pelaku usaha dari daftar di bagian atas untuk melihat progres sertifikasinya.'}
+        </p>
+      </div>
+    );
+  }
 
   const getStatusTheme = (skor) => {
     if (skor >= 80) {

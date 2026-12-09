@@ -71,7 +71,7 @@ export default function DocumentUploadTasks({
   const handleDownloadOfficial = (fileName, fallbackFn) => {
     try {
       const link = document.createElement('a');
-      link.href = `templates/${fileName}`;
+      link.href = `/templates/${fileName}?v=20261209`;
       link.download = fileName;
       document.body.appendChild(link);
       link.click();
@@ -313,7 +313,7 @@ export default function DocumentUploadTasks({
   const handleSaveEmail = (e) => {
     if (e) e.preventDefault();
     if (!emailInput || !emailInput.includes('@')) {
-      alert('Harap masukkan alamat email Gmail yang valid (misal: sitiaminah@gmail.com).');
+      alert('Harap masukkan alamat email Gmail yang valid (misal: namausaha@gmail.com).');
       return;
     }
     setEmailSaved(true);
@@ -624,7 +624,7 @@ export default function DocumentUploadTasks({
                         setEmailInput(e.target.value);
                         setEmailSaved(false);
                       }}
-                      placeholder="contoh: sitiaminah@gmail.com"
+                      placeholder="contoh: namausaha@gmail.com"
                       className="w-full text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none transition-all"
                       required
                     />
@@ -1051,13 +1051,14 @@ export default function DocumentUploadTasks({
             />
 
             {/* --------------------------------------------------------------------- */}
-            {/* KARTU 7: SK PENETAPAN PENYELIA HALAL                                  */}
+            {/* KARTU 7: SK PENETAPAN PENYELIA HALAL (OPSIONAL)                       */}
             {/* --------------------------------------------------------------------- */}
             <DocumentCardItem
               stepNumber="7"
+              isOptional
               title="Surat Penetapan Penyelia Halal"
               subtitle="Penunjukan Penyelia Muslim & KTP"
-              desc={`Surat penunjukan penyelia halal internal (${member.penyelia_nama || 'Muslim'}) yang bertugas menjaga kehalalan.`}
+              desc={`Surat penunjukan penyelia halal internal (${member.penyelia_nama || 'Muslim'}) yang bertugas menjaga kehalalan (opsional).`}
               taskId="surat_penyelia"
               criterionKey="surat_penyelia"
               fileData={uploadsState['surat_penyelia']}
@@ -1082,7 +1083,7 @@ export default function DocumentUploadTasks({
               }}
               primaryDownloadLabel="Unduh Format SK Penyelia (.docx)"
               onPrimaryDownload={() => handleDownloadOfficial('Template_SK_Penetapan_Penyelia_Halal.docx', downloadSKPenyeliaTemplate)}
-              uploadButtonLabel="Upload SK Penyelia + Foto KTP"
+              uploadButtonLabel="Upload SK Penyelia (Opsional)"
             />
 
             {/* --------------------------------------------------------------------- */}
@@ -1115,8 +1116,8 @@ export default function DocumentUploadTasks({
                   handleFileUpload('ikrar_materai', e.target.files[0], 'ikrar_materai');
                 }
               }}
-              primaryDownloadLabel="Unduh Draf Pernyataan Bebas Babi (.doc)"
-              onPrimaryDownload={() => handleDownloadOfficial('Template_Surat_Pernyataan_Bebas_Babi_Ikrar.doc', downloadIkrarTemplate)}
+              primaryDownloadLabel="Unduh Surat Pernyataan Bebas Babi (.docx)"
+              onPrimaryDownload={() => handleDownloadOfficial('Template_Surat_Pernyataan_Bebas_Babi_Ikrar.docx', downloadIkrarTemplate)}
               uploadButtonLabel="Upload Foto Surat Bermaterai Rp10.000 Asli"
             />
 
@@ -1140,6 +1141,7 @@ export default function DocumentUploadTasks({
  */
 function DocumentCardItem({
   stepNumber,
+  isOptional = false,
   title,
   subtitle,
   desc,
@@ -1164,46 +1166,67 @@ function DocumentCardItem({
   const isUploaded = Boolean(fileData);
   const isUploading = progress !== undefined && progress < 100;
 
+  const cardSurfaceClasses = isUploading
+    ? 'bg-amber-50/30 border-amber-300'
+    : isOptional
+      ? isUploaded
+        ? 'bg-slate-100 border-slate-300'
+        : 'bg-slate-100/80 border-slate-300 border-dashed hover:border-slate-400'
+      : isUploaded
+        ? 'bg-emerald-50/40 border-emerald-400 shadow-sm'
+        : 'bg-white border-slate-200 hover:border-nu-400 shadow-sm';
+
   return (
     <div
-      className={`rounded-2xl border-2 p-5 transition-all flex flex-col justify-between ${
-        isUploaded
-          ? 'bg-emerald-50/40 border-emerald-400 shadow-sm'
-          : isUploading
-          ? 'bg-amber-50/30 border-amber-300'
-          : 'bg-white border-slate-200 hover:border-nu-400 shadow-sm'
-      }`}
+      className={`rounded-2xl border-2 p-5 transition-all flex flex-col justify-between ${cardSurfaceClasses}`}
     >
       <div>
         {/* Top Header Badge */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-nu-800 text-white font-black text-xs flex items-center justify-center flex-shrink-0">
+            <span
+              className={`w-7 h-7 rounded-lg font-black text-xs flex items-center justify-center flex-shrink-0 ${
+                isOptional ? 'bg-slate-600 text-white' : 'bg-nu-800 text-white'
+              }`}
+            >
               {stepNumber}
             </span>
             <div>
-              <span className="text-[10px] font-black uppercase text-nu-700 tracking-wider">
-                Langkah {stepNumber}
+              <span
+                className={`text-[10px] font-black uppercase tracking-wider ${
+                  isOptional ? 'text-slate-600' : 'text-nu-700'
+                }`}
+              >
+                Langkah {stepNumber}{isOptional ? ' · Opsional' : ''}
               </span>
-              <h5 className="text-sm font-black text-slate-900 leading-snug">
+              <h5
+                className={`text-sm font-black leading-snug ${
+                  isOptional ? 'text-slate-700' : 'text-slate-900'
+                }`}
+              >
                 {title}
               </h5>
             </div>
           </div>
 
-          {isUploaded ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          {isOptional ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 border border-slate-300 shrink-0">
+              {isUploaded && <CheckCircle2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+              {isUploaded ? 'Opsional · Terunggah' : 'Opsional'}
+            </span>
+          ) : isUploaded ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
               Terunggah
             </span>
           ) : (
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
               Belum Diunggah
             </span>
           )}
         </div>
 
-        <p className="text-xs text-slate-500 mb-4 leading-relaxed font-medium">
+        <p className="text-xs text-slate-600 mb-4 leading-relaxed font-medium">
           {desc}
         </p>
 
@@ -1212,9 +1235,13 @@ function DocumentCardItem({
           <button
             type="button"
             onClick={onPrimaryDownload}
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border border-slate-300 active:scale-98"
+            className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border active:scale-98 ${
+              isOptional
+                ? 'bg-white hover:bg-slate-200/70 text-slate-700 border-slate-300'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+            }`}
           >
-            <Download className="w-4 h-4 text-nu-700" />
+            <Download className={`w-4 h-4 ${isOptional ? 'text-slate-600' : 'text-nu-700'}`} aria-hidden="true" />
             <span>{primaryDownloadLabel}</span>
           </button>
 
@@ -1224,7 +1251,7 @@ function DocumentCardItem({
               onClick={onSecondaryDownload}
               className="w-full min-h-[38px] px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-600 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200"
             >
-              <FileText className="w-3.5 h-3.5 text-slate-400" />
+              <FileText className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
               <span>{secondaryDownloadLabel}</span>
             </button>
           )}
@@ -1235,6 +1262,7 @@ function DocumentCardItem({
           taskId={taskId}
           title={title}
           criterionKey={criterionKey}
+          isOptional={isOptional}
           fileData={fileData}
           progress={progress}
           isDragOver={isDragOver}
@@ -1250,9 +1278,22 @@ function DocumentCardItem({
       </div>
 
       {isUploaded && (
-        <div className="mt-4 pt-3 border-t border-emerald-200/80 text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-          <span>Tersimpan di SIM-HALAL: Siap diverifikasi saat kunjungan</span>
+        <div
+          className={`mt-4 pt-3 border-t text-[11px] font-semibold flex items-center gap-1.5 ${
+            isOptional
+              ? 'border-slate-300/80 text-slate-600'
+              : 'border-emerald-200/80 text-emerald-900'
+          }`}
+        >
+          <CheckCircle2
+            className={`w-3.5 h-3.5 flex-shrink-0 ${isOptional ? 'text-slate-600' : 'text-emerald-600'}`}
+            aria-hidden="true"
+          />
+          <span>
+            {isOptional
+              ? 'Tersimpan (opsional): siap diperiksa saat kunjungan'
+              : 'Tersimpan di SIM-HALAL: Siap diverifikasi saat kunjungan'}
+          </span>
         </div>
       )}
     </div>
@@ -1266,6 +1307,7 @@ function FileUploadZone({
   taskId,
   title,
   criterionKey,
+  isOptional = false,
   fileData,
   progress,
   isDragOver,
@@ -1297,7 +1339,7 @@ function FileUploadZone({
         <div className="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-center space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-amber-900">
             <span className="flex items-center gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-700" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-700" aria-hidden="true" />
               Sedang Mengunggah Dokumen...
             </span>
             <span className="font-mono">{progress}%</span>
@@ -1314,38 +1356,72 @@ function FileUploadZone({
         </div>
       ) : isUploaded ? (
         /* STATE 3: UPLOADED & STORED */
-        <div className="p-3 rounded-xl bg-emerald-100/60 border border-emerald-300 space-y-2.5">
+        <div
+          className={`p-3 rounded-xl border space-y-2.5 ${
+            isOptional
+              ? 'bg-slate-200/70 border-slate-300'
+              : 'bg-emerald-100/60 border-emerald-300'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold">
-                <FileCheck2 className="w-4 h-4" />
+              <div
+                className={`w-7 h-7 rounded-lg text-white flex items-center justify-center flex-shrink-0 font-bold ${
+                  isOptional ? 'bg-slate-600' : 'bg-emerald-600'
+                }`}
+              >
+                <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-emerald-950 truncate" title={fileData.name}>
+                <p
+                  className={`text-xs font-bold truncate ${
+                    isOptional ? 'text-slate-800' : 'text-emerald-950'
+                  }`}
+                  title={fileData.name}
+                >
                   {fileData.name}
                 </p>
-                <p className="text-[10px] text-emerald-700 font-medium">
+                <p
+                  className={`text-[10px] font-medium ${
+                    isOptional ? 'text-slate-600' : 'text-emerald-700'
+                  }`}
+                >
                   {fileData.formattedSize || 'Berkas Terverifikasi'} &bull; {fileData.uploadedAt || 'Tersimpan'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-200/80">
+          <div
+            className={`grid grid-cols-2 gap-2 pt-1 border-t ${
+              isOptional ? 'border-slate-300/80' : 'border-emerald-200/80'
+            }`}
+          >
             <button
               type="button"
               onClick={onPreview}
-              className="min-h-[44px] px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-98"
+              className={`min-h-[44px] px-3 py-2 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-98 ${
+                isOptional
+                  ? 'bg-slate-600 hover:bg-slate-700'
+                  : 'bg-emerald-700 hover:bg-emerald-800 shadow-sm'
+              }`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Lihat Berkas</span>
             </button>
             <button
               type="button"
               onClick={onTriggerUpload}
-              className="min-h-[44px] px-3 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-98"
+              className={`min-h-[44px] px-3 py-2 bg-white border rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-98 ${
+                isOptional
+                  ? 'hover:bg-slate-50 text-slate-700 border-slate-300'
+                  : 'hover:bg-emerald-50 text-emerald-900 border-emerald-300'
+              }`}
             >
-              <RefreshCw className="w-3.5 h-3.5 text-emerald-700" />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isOptional ? 'text-slate-600' : 'text-emerald-700'}`}
+                aria-hidden="true"
+              />
               <span>Ganti File</span>
             </button>
           </div>
@@ -1357,20 +1433,31 @@ function FileUploadZone({
           onDragLeave={onDragLeave}
           onDrop={onDrop}
           className={`p-3 rounded-xl border-2 border-dashed transition-all text-center ${
-            isDragOver
-              ? 'border-nu-700 bg-nu-50/80'
-              : 'border-slate-300 hover:border-nu-500 bg-slate-50/60'
+            isOptional
+              ? isDragOver
+                ? 'border-slate-500 bg-slate-200/60'
+                : 'border-slate-300 hover:border-slate-400 bg-white/70'
+              : isDragOver
+                ? 'border-nu-700 bg-nu-50/80'
+                : 'border-slate-300 hover:border-nu-500 bg-slate-50/60'
           }`}
         >
           <button
             type="button"
             onClick={onTriggerUpload}
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-nu-800 hover:bg-nu-900 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98"
+            className={`w-full min-h-[44px] px-3.5 py-2.5 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-98 ${
+              isOptional
+                ? 'bg-slate-600 hover:bg-slate-700'
+                : 'bg-nu-800 hover:bg-nu-900 shadow-sm'
+            }`}
           >
-            <Upload className="w-4 h-4 text-amber-300" />
+            <Upload
+              className={`w-4 h-4 ${isOptional ? 'text-slate-200' : 'text-amber-300'}`}
+              aria-hidden="true"
+            />
             <span className="truncate">{uploadButtonLabel || 'Upload Dokumen (PDF/Foto)'}</span>
           </button>
-          <p className="text-[10px] text-slate-400 mt-2">
+          <p className="text-[10px] text-slate-600 mt-2">
             Maksimal 5MB (Format: PDF, Word, Excel, JPG, PNG)
           </p>
         </div>

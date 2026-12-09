@@ -25,7 +25,7 @@ export default function AuthSplitLayout({
           alt="Aneka produk makanan kemasan keripik tempe, rempeyek, dan kue tradisional UMKM Desa Mersi"
           width={896}
           height={1200}
-          fetchPriority="high"
+          fetchpriority="high"
           className="w-full h-full object-cover object-center"
         />
 

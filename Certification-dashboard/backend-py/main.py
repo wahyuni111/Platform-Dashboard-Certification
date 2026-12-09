@@ -212,7 +212,7 @@ class CreateMemberPayload(BaseModel):
     kontak: str = ""
     alamat: str = ""
     nib: str = "-"
-    pin: str = "123456"
+    pin: str = ""
     kbli: bool = False
 
 @app.get("/api/health")
@@ -256,15 +256,36 @@ def get_bottlenecks():
 @app.get("/api/categories")
 def get_categories():
     total = len(MEMBERS_DB)
-    kudapan = sum(1 for m in MEMBERS_DB if m.get("kategori") == "Kudapan Kering")
-    basah = sum(1 for m in MEMBERS_DB if m.get("kategori") == "Makanan Basah")
-    minuman = sum(1 for m in MEMBERS_DB if m.get("kategori") == "Minuman")
-    calc = lambda c: round(c * 100 / total) if total else 0
+    if not total:
+        return {"labels": [], "data": [], "percentages": [], "colors": []}
+
+    counts = {}
+    for m in MEMBERS_DB:
+        kat = (m.get("kategori") or "").strip() or "Lainnya"
+        counts[kat] = counts.get(kat, 0) + 1
+
+    sorted_items = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    color_map = {
+        "Kudapan Kering": "#1E4D2B",
+        "Makanan Basah": "#D97706",
+        "Minuman": "#2563EB",
+        "Olahan Sambal": "#DC2626",
+    }
+    extra_colors = [
+        "#7C3AED", "#0D9488", "#DB2777", "#4F46E5",
+        "#059669", "#CA8A04", "#475569", "#EA580C",
+    ]
+    calc = lambda c: round(c * 100 / total)
+
+    labels = [k for k, _ in sorted_items]
+    data = [v for _, v in sorted_items]
+    percentages = [calc(v) for v in data]
+    colors = [color_map.get(k, extra_colors[idx % len(extra_colors)]) for idx, k in enumerate(labels)]
     return {
-        "labels": ["Kudapan Kering", "Makanan Basah", "Minuman"],
-        "data": [kudapan, basah, minuman],
-        "percentages": [calc(kudapan), calc(basah), calc(minuman)],
-        "colors": ["#1E4D2B", "#D97706", "#3B82F6"]
+        "labels": labels,
+        "data": data,
+        "percentages": percentages,
+        "colors": colors,
     }
 
 @app.get("/api/members")
@@ -276,7 +297,14 @@ def get_members(category: Optional[str] = Query(None), status: Optional[str] = Q
         res = [m for m in res if m.get("status") == status]
     if search:
         s = search.lower().strip()
-        res = [m for m in res if s in m.get("nama", "").lower() or s in m.get("usaha", "").lower() or s in m.get("id", "").lower() or s in m.get("nib", "").lower()]
+        res = [
+            m for m in res
+            if s in m.get("nama", "").lower()
+            or s in m.get("usaha", "").lower()
+            or s in m.get("id", "").lower()
+            or s in m.get("nib", "").lower()
+            or s in m.get("kategori", "").lower()
+        ]
     return res
 
 @app.post("/api/members", status_code=201)
@@ -299,13 +327,14 @@ def create_member(payload: CreateMemberPayload):
 
     new_id = f"FTY-{max_num + 1:03d}"
     nib_clean = (payload.nib or "-").strip() or "-"
-    pin_clean = (payload.pin or "123456").strip() or "123456"
+    pin_clean = (payload.pin or "").strip()
+    kategori_clean = (payload.kategori or "").strip() or "Kudapan Kering"
 
     new_member = {
         "id": new_id,
         "nama": nama,
         "usaha": usaha,
-        "kategori": payload.kategori or "Kudapan Kering",
+        "kategori": kategori_clean,
         "kontak": (payload.kontak or "").strip(),
         "alamat": (payload.alamat or "").strip(),
         "nib": nib_clean,

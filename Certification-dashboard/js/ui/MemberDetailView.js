@@ -652,7 +652,7 @@ class MemberDetailView {
           <!-- 8. Surat Bebas Babi & Ikrar Halal Bermaterai -->
           ${this._renderVanillaDocumentCard('ikrar_materai', '8', 'Surat Bebas Babi & Ikrar Halal', 'Surat pernyataan kehalalan bermaterai asli Rp10.000 bertanda tangan di atas materai.', savedData.files['ikrar_materai'] || (member.ikrar_materai ? { name: `Ikrar_Bebas_Babi_Materai_${this._cleanStr(member.nama)}.jpg`, formattedSize: '780 KB', uploadedAt: 'Tersimpan' } : null), {
             primaryDlId: 'btn_dl_ikrar_doc',
-            primaryDlLabel: 'Unduh Draf Pernyataan Bebas Babi (.doc)',
+            primaryDlLabel: 'Unduh Surat Pernyataan Bebas Babi (.docx)',
             uploadBtnLabel: 'Upload Foto Surat Bermaterai Rp10.000 Asli'
           })}
 
@@ -899,7 +899,7 @@ class MemberDetailView {
     bindOfficialDownload("btn_dl_manual_pdf", "Panduan_Lengkap_SJPH_BPJPH.pdf");
     bindOfficialDownload("btn_dl_bahan_xlsx", "Template_Daftar_Bahan_dan_Produk.xlsx", this._downloadBahanExcel.bind(this));
     bindOfficialDownload("btn_dl_penyelia_docx", "Template_SK_Penetapan_Penyelia_Halal.docx", this._downloadSKPenyeliaDoc.bind(this));
-    bindOfficialDownload("btn_dl_ikrar_doc", "Template_Surat_Pernyataan_Bebas_Babi_Ikrar.doc", this._downloadIkrarDoc.bind(this));
+    bindOfficialDownload("btn_dl_ikrar_doc", "Template_Surat_Pernyataan_Bebas_Babi_Ikrar.docx", this._downloadIkrarDoc.bind(this));
 
     // 4. Tombol Upload & Drag Drop untuk Tiap Task
     const tasks = ['nib', 'sihalal', 'permohonan', 'manual_sjph', 'daftar_bahan', 'surat_penyelia', 'ikrar_materai'];

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Header from './components/Header';
 import TabNavigation from './components/TabNavigation';
 import ExecutiveSummaryView from './components/ExecutiveSummaryView';
@@ -9,20 +9,71 @@ import PrintGroupReport from './components/PrintGroupReport';
 import AuthPage from './components/AuthPage';
 import RegisterUmkmPage from './components/RegisterUmkmPage';
 import LandingPage from './components/LandingPage';
-import defaultMembersData from '../../backend/data/members.json';
-import { recalculateMemberClient } from './utils/auditCalculator';
+import {
+  recalculateMemberClient,
+  calculateStatsClient,
+  calculateBottlenecksClient,
+  calculateCategoriesClient
+} from './utils/auditCalculator';
+import { getAvailableCategories } from './utils/categories';
 import {
   fetchMembers,
   fetchMember,
   registerMember,
   toggleCriterion,
-  updateMember,
-  fetchStats,
-  fetchBottlenecks,
-  fetchCategories
+  updateMember
 } from './services/api';
 
 const AUTH_STORAGE_KEY = 'simhalal_auth_session';
+const CUSTOM_MEMBERS_KEY = 'simhalal_custom_members';
+const DATA_VERSION_KEY = 'simhalal_data_version';
+const CURRENT_DATA_VERSION = '2026-12-09-clean-v1';
+
+/**
+ * Sekali jalan saat versi data berubah: bersihkan cache sesi & data dummy lama di browser
+ * agar login maupun daftar UMKM tidak membawa sisa data dummy.
+ */
+function ensureCleanLocalStorageOnce() {
+  if (typeof window === 'undefined') return;
+  try {
+    const savedVersion = localStorage.getItem(DATA_VERSION_KEY);
+    if (savedVersion !== CURRENT_DATA_VERSION) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.removeItem(CUSTOM_MEMBERS_KEY);
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('simhalal_uploads_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(DATA_VERSION_KEY, CURRENT_DATA_VERSION);
+    }
+  } catch (e) {}
+}
+
+function readOfflineCustomMembers() {
+  try {
+    const stored = localStorage.getItem(CUSTOM_MEMBERS_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    return Array.isArray(parsed) ? parsed.map((m) => recalculateMemberClient(m)) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function mergeUniqueMembers(remoteList = [], localList = []) {
+  const map = new Map();
+  remoteList.forEach((m) => {
+    if (m && m.id) map.set(m.id, m);
+  });
+  localList.forEach((m) => {
+    if (m && m.id && !map.has(m.id)) map.set(m.id, m);
+  });
+  return Array.from(map.values());
+}
 
 function detectInitialPortal() {
   if (typeof window === 'undefined') return 'landing';
@@ -35,11 +86,11 @@ function detectInitialPortal() {
   return 'landing';
 }
 
+ensureCleanLocalStorageOnce();
+
 export default function App() {
-  // Portal route state: 'member' (/) or 'admin' (/admin)
   const [currentPortal, setCurrentPortal] = useState(detectInitialPortal);
 
-  // Authentication session state: null (not logged in), { role: 'admin'|'member', memberId, userName, businessName }
   const [authSession, setAuthSession] = useState(() => {
     try {
       const saved = localStorage.getItem(AUTH_STORAGE_KEY);
@@ -52,39 +103,16 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(
     authSession?.role === 'member' ? 'detail' : 'summary'
   );
-  const [members, setMembers] = useState(() => {
-    let list = Array.isArray(defaultMembersData) ? [...defaultMembersData] : [];
-    try {
-      const storedCustom = localStorage.getItem('simhalal_custom_members');
-      if (storedCustom) {
-        const custom = JSON.parse(storedCustom);
-        list = [...list, ...custom];
-      }
-    } catch (e) {}
-    return list;
-  });
-  const [selectedMemberId, setSelectedMemberId] = useState(
-    authSession?.memberId || 'FTY-001'
-  );
-  const [activeMember, setActiveMember] = useState(() => {
-    const initId = authSession?.memberId || 'FTY-001';
-    let all = Array.isArray(defaultMembersData) ? [...defaultMembersData] : [];
-    try {
-      const storedCustom = localStorage.getItem('simhalal_custom_members');
-      if (storedCustom) {
-        all = [...all, ...JSON.parse(storedCustom)];
-      }
-    } catch (e) {}
-    return (
-      all.find((m) => m.id === initId) ||
-      all[0] ||
-      null
-    );
-  });
 
-  const [stats, setStats] = useState(null);
-  const [bottlenecks, setBottlenecks] = useState([]);
-  const [categories, setCategories] = useState(null);
+  // Seluruh UMKM terdata (sumber utama dari database, tanpa data dummy bawaan)
+  const [allMembers, setAllMembers] = useState(() => readOfflineCustomMembers());
+  const [isLoadingMembers, setIsLoadingMembers] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const [selectedMemberId, setSelectedMemberId] = useState(
+    authSession?.memberId || ''
+  );
+  const [activeMember, setActiveMember] = useState(null);
 
   const [filterCategory, setFilterCategory] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -97,135 +125,125 @@ export default function App() {
 
   const [groupPrintMembers, setGroupPrintMembers] = useState([]);
 
-  // Load initial global statistics
-  const loadGlobalStats = useCallback(async () => {
+  // Muat seluruh data UMKM dari database (Supabase / Backend lokal)
+  const loadAllMembers = useCallback(async () => {
+    setIsLoadingMembers(true);
+    setLoadError('');
     try {
-      const [s, b, c] = await Promise.all([
-        fetchStats(),
-        fetchBottlenecks(),
-        fetchCategories()
-      ]);
-      setStats(s);
-      setBottlenecks(b);
-      setCategories(c);
-    } catch (err) {
-      console.warn('Backend stats notice (using computed local dataset):', err.message);
-      // Fallback stats calculated from local dataset
-      const total = defaultMembersData.length;
-      const siap = defaultMembersData.filter((m) => m.status === 'Siap Daftar (Hijau)').length;
-      const pendampingan = defaultMembersData.filter((m) => m.status === 'Perlu Pendampingan').length;
-      const edukasi = defaultMembersData.filter((m) => m.status === 'Target Edukasi').length;
-      const avg = Math.round(
-        defaultMembersData.reduce((acc, m) => acc + (m.skor || 0), 0) / (total || 1)
+      const remoteData = await fetchMembers('ALL', 'ALL', '');
+      const offlineCustom = readOfflineCustomMembers();
+      const merged = mergeUniqueMembers(
+        Array.isArray(remoteData) ? remoteData : [],
+        offlineCustom
       );
-      setStats({
-        total_umkm: total,
-        siap_daftar: siap,
-        siap_daftar_pct: Math.round((siap / (total || 1)) * 100),
-        perlu_pendampingan: pendampingan,
-        target_edukasi: edukasi,
-        rata_rata_skor: avg
-      });
-      setBottlenecks([
-        { label: "NIB Belum Ada / Belum OSS-RBA", percent: 65, count: 29, color: "from-red-500 to-rose-600", dot: "bg-red-500", note: "Perlu fasilitasi pendampingan pembuatan akun OSS di balai desa." },
-        { label: "Bukti Halal Bumbu Olahan Belum Lengkap", percent: 55, count: 25, color: "from-amber-500 to-orange-500", dot: "bg-amber-500", note: "Pengumpulan foto kemasan / nomor sertifikat halal bahan pabrikan." },
-        { label: "Belum Ada Manual SJPH Tertulis (SOP PPH)", percent: 45, count: 20, color: "from-yellow-400 to-amber-500", dot: "bg-yellow-500", note: "Dibantu dengan formulir template SJPH standar Fatayat NU." },
-        { label: "Akun SIHALAL Belum Aktif (ptsp.halal.go.id)", percent: 30, count: 14, color: "from-blue-500 to-indigo-600", dot: "bg-blue-500", note: "Registrasi email pemilik usaha dan sinkronisasi data NIB." },
-        { label: "Belum Tanda Tangan Surat Ikrar Halal Bermaterai", percent: 20, count: 9, color: "from-emerald-500 to-nu-700", dot: "bg-emerald-500", note: "Pemberian materai Rp10.000 dan penandatanganan kolektif ranting." }
-      ]);
-      setCategories({
-        labels: ["Kudapan Kering", "Makanan Basah", "Minuman"],
-        data: [25, 16, 4],
-        percentages: [55, 35, 10],
-        colors: ["#1E4D2B", "#D97706", "#3B82F6"]
-      });
-    }
-  }, []);
-
-  // Load members list with filters
-  const loadMembersList = useCallback(async () => {
-    try {
-      const data = await fetchMembers(filterCategory, filterStatus, searchQuery);
-      let customMembers = [];
-      try {
-        const storedCustom = localStorage.getItem('simhalal_custom_members');
-        if (storedCustom) customMembers = JSON.parse(storedCustom);
-      } catch (e) {}
-
-      if (data && data.length > 0) {
-        setMembers([...data, ...customMembers]);
-      }
+      setAllMembers(merged);
     } catch (err) {
-      console.warn('Backend members notice (filtering local dataset):', err.message);
-      let filtered = [...defaultMembersData];
-      if (filterCategory && filterCategory !== 'ALL') {
-        filtered = filtered.filter((m) => m.kategori === filterCategory);
-      }
-      if (filterStatus && filterStatus !== 'ALL') {
-        filtered = filtered.filter((m) => m.status === filterStatus);
-      }
-      if (searchQuery && searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        filtered = filtered.filter(
-          (m) =>
-            m.nama.toLowerCase().includes(q) ||
-            m.usaha.toLowerCase().includes(q) ||
-            m.id.toLowerCase().includes(q)
-        );
-      }
-      let customMembers = [];
-      try {
-        const storedCustom = localStorage.getItem('simhalal_custom_members');
-        if (storedCustom) customMembers = JSON.parse(storedCustom);
-      } catch (e) {}
-      setMembers([...filtered, ...customMembers]);
-    }
-  }, [filterCategory, filterStatus, searchQuery]);
-
-  // Load active member detail
-  const loadActiveMember = useCallback(async (id) => {
-    try {
-      const m = await fetchMember(id);
-      setActiveMember(m);
-    } catch (err) {
-      console.warn('Backend active member notice (using local dataset):', err.message);
-      setMembers((prev) => {
-        const found =
-          prev.find((item) => item.id === id) ||
-          defaultMembersData.find((item) => item.id === id);
-        if (found) setActiveMember(found);
-        return prev;
-      });
+      console.warn('Database tidak terjangkau, menampilkan data tersimpan lokal:', err.message);
+      const offlineCustom = readOfflineCustomMembers();
+      setAllMembers(offlineCustom);
+      setLoadError('Koneksi ke server database sedang bermasalah. Coba muat ulang beberapa saat lagi.');
+    } finally {
+      setIsLoadingMembers(false);
     }
   }, []);
 
   useEffect(() => {
-    loadGlobalStats();
-  }, [loadGlobalStats]);
+    loadAllMembers();
+  }, [loadAllMembers]);
 
-  useEffect(() => {
-    loadMembersList();
-  }, [loadMembersList]);
+  // Statistik, kendala, kategori, dan daftar terfilter dihitung langsung dari data real
+  const stats = useMemo(() => calculateStatsClient(allMembers), [allMembers]);
+  const bottlenecks = useMemo(() => calculateBottlenecksClient(allMembers), [allMembers]);
+  const categories = useMemo(() => calculateCategoriesClient(allMembers), [allMembers]);
+  const availableCategories = useMemo(() => getAvailableCategories(allMembers), [allMembers]);
 
-  useEffect(() => {
-    if (selectedMemberId) {
-      loadActiveMember(selectedMemberId);
+  const filteredMembers = useMemo(() => {
+    let list = allMembers;
+    if (filterCategory && filterCategory !== 'ALL') {
+      list = list.filter((m) => m.kategori === filterCategory);
     }
-  }, [selectedMemberId, loadActiveMember]);
+    if (filterStatus && filterStatus !== 'ALL') {
+      list = list.filter((m) => m.status === filterStatus);
+    }
+    if (searchQuery && searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (m) =>
+          (m.nama && m.nama.toLowerCase().includes(q)) ||
+          (m.usaha && m.usaha.toLowerCase().includes(q)) ||
+          (m.id && m.id.toLowerCase().includes(q)) ||
+          (m.nib && m.nib.toLowerCase().includes(q)) ||
+          (m.kategori && m.kategori.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [allMembers, filterCategory, filterStatus, searchQuery]);
 
-  // Ensure member role is strictly restricted to their own id and Tab 2
+  // Sinkronkan selectedMemberId & validasi sesi member terhadap database aktif
   useEffect(() => {
+    if (isLoadingMembers) return;
+
     if (authSession?.role === 'member') {
-      if (authSession.memberId && selectedMemberId !== authSession.memberId) {
+      const exists = allMembers.some((m) => m.id === authSession.memberId);
+      if (!exists) {
+        setAuthSession(null);
+        setSelectedMemberId('');
+        setActiveMember(null);
+        try {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        } catch (e) {}
+        return;
+      }
+      if (selectedMemberId !== authSession.memberId) {
         setSelectedMemberId(authSession.memberId);
       }
       if (activeTab !== 'detail') {
         setActiveTab('detail');
       }
+      return;
     }
-  }, [authSession, selectedMemberId, activeTab]);
 
-  // Sync portal changes with browser history & URL
+    if (allMembers.length === 0) {
+      if (selectedMemberId !== '') setSelectedMemberId('');
+      if (activeMember !== null) setActiveMember(null);
+      return;
+    }
+
+    const found = allMembers.find((m) => m.id === selectedMemberId);
+    if (!found) {
+      setSelectedMemberId(allMembers[0].id);
+    }
+  }, [allMembers, isLoadingMembers, authSession, selectedMemberId, activeTab, activeMember]);
+
+  // Muat detail anggota aktif
+  const loadActiveMember = useCallback(async (id) => {
+    if (!id) {
+      setActiveMember(null);
+      return;
+    }
+    const localMatch = allMembers.find((item) => item.id === id) || null;
+    if (localMatch) {
+      setActiveMember(localMatch);
+    }
+    try {
+      const m = await fetchMember(id);
+      if (m) {
+        setActiveMember(m);
+      } else if (!localMatch) {
+        setActiveMember(null);
+      }
+    } catch (err) {
+      if (!localMatch) {
+        setActiveMember(null);
+      }
+    }
+  }, [allMembers]);
+
+  useEffect(() => {
+    loadActiveMember(selectedMemberId);
+  }, [selectedMemberId, loadActiveMember]);
+
+  // Sinkronkan perubahan portal dengan browser history & URL
   useEffect(() => {
     const onPopState = () => {
       setCurrentPortal(detectInitialPortal());
@@ -234,7 +252,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Switch between Beranda (/), Masuk (/masuk), Daftar (/daftar), and Pengurus (/admin)
   const handleSwitchPortal = (targetPortal) => {
     const targetPath =
       targetPortal === 'admin'
@@ -251,7 +268,6 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  // Restrict member from viewing /admin portal
   useEffect(() => {
     if (authSession?.role === 'member' && currentPortal === 'admin') {
       handleSwitchPortal('member');
@@ -294,27 +310,26 @@ export default function App() {
   const handleRegisterNewMember = async (newMemberData) => {
     try {
       const { member: savedMember, source } = await registerMember(newMemberData);
-      setMembers((prev) => {
+      setAllMembers((prev) => {
         const exists = prev.some((m) => m.id === savedMember.id);
-        return exists ? prev.map((m) => (m.id === savedMember.id ? savedMember : m)) : [...prev, savedMember];
+        return exists
+          ? prev.map((m) => (m.id === savedMember.id ? savedMember : m))
+          : [...prev, savedMember];
       });
       setSelectedMemberId(savedMember.id);
       setActiveMember(savedMember);
-      loadMembersList();
-      loadGlobalStats();
+      loadAllMembers();
       return { member: savedMember, source };
     } catch (err) {
       console.warn('Backend & Supabase tidak terjangkau, simpan sementara di perangkat:', err.message);
       const localMember = recalculateMemberClient(newMemberData);
       try {
-        let customMembers = [];
-        const stored = localStorage.getItem('simhalal_custom_members');
-        if (stored) customMembers = JSON.parse(stored);
+        const customMembers = readOfflineCustomMembers();
         customMembers.push(localMember);
-        localStorage.setItem('simhalal_custom_members', JSON.stringify(customMembers));
+        localStorage.setItem(CUSTOM_MEMBERS_KEY, JSON.stringify(customMembers));
       } catch (e) {}
 
-      setMembers((prev) => [...prev, localMember]);
+      setAllMembers((prev) => [...prev, localMember]);
       setSelectedMemberId(localMember.id);
       setActiveMember(localMember);
       return { member: localMember, source: 'local' };
@@ -323,7 +338,6 @@ export default function App() {
 
   // Handle member selection
   const handleSelectMember = (id, switchTab = false) => {
-    // If logged in as member, prevent switching to any other member!
     if (authSession?.role === 'member') {
       return;
     }
@@ -339,8 +353,7 @@ export default function App() {
     if (!selectedMemberId) return;
     if (authSession?.role !== 'admin') return;
 
-    // 1. Optimistic client-side recalculation for instant visual feedback
-    setActiveMember((prev) => {
+    const applyOptimistic = (prev) => {
       if (!prev) return prev;
       const nextMember = { ...prev };
       if (fieldKey === 'nib') {
@@ -355,18 +368,23 @@ export default function App() {
         nextMember[fieldKey] = !prev[fieldKey];
       }
       return recalculateMemberClient(nextMember);
-    });
+    };
 
-    // 2. Sync with backend API
+    setActiveMember((prev) => applyOptimistic(prev));
+    setAllMembers((prev) =>
+      prev.map((m) => (m.id === selectedMemberId ? applyOptimistic(m) : m))
+    );
+
     try {
       const updated = await toggleCriterion(selectedMemberId, fieldKey);
       if (updated) {
         setActiveMember(updated);
+        setAllMembers((prev) =>
+          prev.map((m) => (m.id === selectedMemberId ? updated : m))
+        );
       }
-      loadMembersList();
-      loadGlobalStats();
     } catch (err) {
-      console.warn('Backend toggle offline, active locally:', err.message);
+      console.warn('Backend toggle offline, perubahan aktif secara lokal:', err.message);
     }
   };
 
@@ -374,18 +392,26 @@ export default function App() {
   const handleUpdateMemberData = async (data) => {
     if (!selectedMemberId) return;
 
-    setActiveMember((prev) => {
+    const applyPatch = (prev) => {
       if (!prev) return prev;
-      const nextMember = { ...prev, ...data };
-      return recalculateMemberClient(nextMember);
-    });
+      return recalculateMemberClient({ ...prev, ...data });
+    };
+
+    setActiveMember((prev) => applyPatch(prev));
+    setAllMembers((prev) =>
+      prev.map((m) => (m.id === selectedMemberId ? applyPatch(m) : m))
+    );
 
     try {
-      await updateMember(selectedMemberId, data);
-      loadMembersList();
-      loadGlobalStats();
+      const updated = await updateMember(selectedMemberId, data);
+      if (updated) {
+        setActiveMember(updated);
+        setAllMembers((prev) =>
+          prev.map((m) => (m.id === selectedMemberId ? updated : m))
+        );
+      }
     } catch (err) {
-      console.warn('Backend update offline, active locally:', err.message);
+      console.warn('Backend update offline, perubahan aktif secara lokal:', err.message);
     }
   };
 
@@ -397,38 +423,33 @@ export default function App() {
   };
 
   // Open KPI Drilldown modal
-  const handleOpenModal = async (statusType) => {
-    if (authSession?.role === 'member') return; // Member has no access to executive drilldown
-    try {
-      let filtered = members;
-      if (statusType !== 'ALL') {
-        const fullList = await fetchMembers('ALL', statusType, '');
-        filtered = fullList;
-      } else {
-        const fullList = await fetchMembers('ALL', 'ALL', '');
-        filtered = fullList;
-      }
-      setGroupPrintMembers(filtered);
-      setModalState({ isOpen: true, statusType });
-    } catch (err) {
-      console.error('Error opening drilldown modal:', err);
-    }
+  const handleOpenModal = (statusType) => {
+    if (authSession?.role === 'member') return;
+    const filtered =
+      statusType === 'ALL'
+        ? allMembers
+        : allMembers.filter((m) => m.status === statusType);
+    setGroupPrintMembers(filtered);
+    setModalState({ isOpen: true, statusType });
   };
 
-  // Print Individual Audit Report
   const handlePrintAudit = () => {
     document.body.classList.remove('printing-group');
     window.print();
   };
 
-  // Print Group Rekapitulasi Report
-  const handlePrintGroup = (statusType) => {
+  const handlePrintGroup = () => {
     if (authSession?.role === 'member') return;
     document.body.classList.add('printing-group');
     window.print();
   };
 
-  // If not logged in, render Landing Page, Registration Page, or Auth Page
+  const hasActiveFilters =
+    filterCategory !== 'ALL' ||
+    filterStatus !== 'ALL' ||
+    Boolean(searchQuery && searchQuery.trim());
+
+  // Jika belum login, tampilkan Landing, Registrasi, atau Halaman Masuk
   if (!authSession) {
     if (currentPortal === 'landing') {
       return <LandingPage onNavigate={handleSwitchPortal} />;
@@ -436,7 +457,7 @@ export default function App() {
     if (currentPortal === 'register') {
       return (
         <RegisterUmkmPage
-          members={members}
+          members={allMembers}
           onBackToLogin={() => handleSwitchPortal('member')}
           onBackHome={() => handleSwitchPortal('landing')}
           onRegisterNewMember={handleRegisterNewMember}
@@ -448,18 +469,19 @@ export default function App() {
       <AuthPage
         portalType={currentPortal}
         onSwitchPortal={handleSwitchPortal}
-        members={members}
+        members={allMembers}
+        isLoadingMembers={isLoadingMembers}
+        loadError={loadError}
+        onRetryLoad={loadAllMembers}
         onLogin={handleLogin}
-        onRegisterNewMember={handleRegisterNewMember}
       />
     );
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-      {/* Sticky Header */}
       <Header
-        members={members}
+        members={allMembers}
         selectedMemberId={selectedMemberId}
         onSelectMember={(id) => handleSelectMember(id, false)}
         onResetFilters={handleResetFilters}
@@ -467,7 +489,6 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {/* Tabs Navigation (Restricted if role is member) */}
       <TabNavigation
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -481,11 +502,11 @@ export default function App() {
         currentUser={authSession}
       />
 
-      {/* Main Container */}
       <main className="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {authSession?.role === 'member' || activeTab === 'detail' ? (
           <MemberDetailView
             member={activeMember}
+            totalMembers={allMembers.length}
             isAdmin={authSession?.role === 'admin'}
             onToggleCriterion={handleToggleCriterion}
             onUpdateMemberData={handleUpdateMemberData}
@@ -493,13 +514,19 @@ export default function App() {
           />
         ) : (
           <ExecutiveSummaryView
-            members={members}
+            members={filteredMembers}
+            totalMembers={allMembers.length}
+            isLoading={isLoadingMembers}
+            loadError={loadError}
+            onRetryLoad={loadAllMembers}
             stats={stats}
             bottlenecks={bottlenecks}
             categories={categories}
+            availableCategories={availableCategories}
             filterCategory={filterCategory}
             filterStatus={filterStatus}
             searchQuery={searchQuery}
+            hasActiveFilters={hasActiveFilters}
             onCategoryChange={setFilterCategory}
             onStatusChange={setFilterStatus}
             onSearchChange={setSearchQuery}
@@ -510,20 +537,18 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer */}
       <footer className="no-print border-t border-slate-200 bg-white py-5 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="font-bold text-nu-900">SIM-HALAL</span>
             <span>PR Fatayat NU Desa Mersi</span>
           </div>
-          <div className="text-slate-500">
+          <div className="text-slate-600">
             {authSession?.role === 'admin' ? 'Akun Pengurus' : authSession?.userName}
           </div>
         </div>
       </footer>
 
-      {/* Drilldown Modal on KPI Card click (Only for Admin) */}
       {authSession?.role === 'admin' && (
         <DrilldownModal
           isOpen={modalState.isOpen}
@@ -535,10 +560,8 @@ export default function App() {
         />
       )}
 
-      {/* Print View 1: Individual Member Report (A4 PDF) */}
       <PrintMemberReport member={activeMember} />
 
-      {/* Print View 2: Group Rekapitulasi Report (A4 PDF) */}
       {authSession?.role === 'admin' && (
         <PrintGroupReport
           statusType={modalState.statusType}

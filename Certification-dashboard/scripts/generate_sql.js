@@ -30,11 +30,12 @@ CREATE TABLE public.members (
     id VARCHAR(20) PRIMARY KEY,
     nama TEXT NOT NULL,
     usaha TEXT NOT NULL,
-    kategori VARCHAR(50) NOT NULL,
+    kategori VARCHAR(100) NOT NULL,
     kontak VARCHAR(50),
     alamat TEXT,
     nib VARCHAR(50) DEFAULT '-',
-    
+    pin VARCHAR(20) DEFAULT '',
+
     -- Pilar 1: Legalitas Usaha
     ktp_pemilik BOOLEAN DEFAULT TRUE,
     kbli BOOLEAN DEFAULT FALSE,
@@ -63,7 +64,7 @@ CREATE TABLE public.members (
     -- Hasil Penilaian & Status
     skor INTEGER DEFAULT 0,
     status VARCHAR(50) DEFAULT 'Belum Siap',
-    
+
     -- Relasi ke User Supabase Auth (Opsional jika anggota punya akun login)
     user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
 
@@ -100,12 +101,10 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$
 $$;
 
 -- KEBIJAKAN AKSES TABEL MEMBERS:
--- 1. Siapapun (termasuk anonim & user login) dapat membaca seluruh master data UMKM untuk statistik monitoring
 CREATE POLICY "Public & authenticated can view members"
     ON public.members FOR SELECT
     USING (true);
 
--- 2. Update data: Admin & Auditor bebas update siapa saja. Member hanya boleh update datanya sendiri.
 CREATE POLICY "Admin & Auditor can update any member"
     ON public.members FOR UPDATE
     TO authenticated
@@ -118,11 +117,20 @@ CREATE POLICY "Member can update own data"
     USING (public.get_my_role() = 'member' AND id = public.get_my_member_id())
     WITH CHECK (public.get_my_role() = 'member' AND id = public.get_my_member_id());
 
--- 3. Insert & Delete: Hanya Admin
 CREATE POLICY "Admin can insert members"
     ON public.members FOR INSERT
     TO authenticated
     WITH CHECK (public.get_my_role() = 'admin');
+
+CREATE POLICY "Public can register new member"
+    ON public.members FOR INSERT
+    TO anon, authenticated
+    WITH CHECK (
+        id IS NOT NULL
+        AND length(trim(nama)) > 0
+        AND length(trim(usaha)) > 0
+        AND length(trim(kategori)) > 0
+    );
 
 CREATE POLICY "Admin can delete members"
     ON public.members FOR DELETE
@@ -159,12 +167,15 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+`;
 
+if (Array.isArray(members) && members.length > 0) {
+  sql += `
 -- ==============================================================================
--- 6. SEED DATA MASTER 45 UMKM FATAYAT NU DESA MERSI
+-- 6. SEED DATA MASTER UMKM FATAYAT NU DESA MERSI
 -- ==============================================================================
 INSERT INTO public.members (
-    id, nama, usaha, kategori, kontak, alamat, nib,
+    id, nama, usaha, kategori, kontak, alamat, nib, pin,
     ktp_pemilik, kbli, sihalal, permohonan,
     daftar_bahan, bahan_nonkritis, bahan_kritis_halal, air_bersih,
     dapur_bersih, alat_khusus, manual_sjph, kemasan_higienis,
@@ -173,9 +184,9 @@ INSERT INTO public.members (
 ) VALUES
 `;
 
-const valueRows = members.map((m) => {
-  const escapeStr = (s) => (s ? `'${String(s).replace(/'/g, "''")}'` : "''");
-  return `(
+  const valueRows = members.map((m) => {
+    const escapeStr = (s) => (s ? `'${String(s).replace(/'/g, "''")}'` : "''");
+    return `(
     ${escapeStr(m.id)},
     ${escapeStr(m.nama)},
     ${escapeStr(m.usaha)},
@@ -183,6 +194,7 @@ const valueRows = members.map((m) => {
     ${escapeStr(m.kontak)},
     ${escapeStr(m.alamat)},
     ${escapeStr(m.nib || '-')},
+    ${escapeStr(m.pin || '')},
     ${Boolean(m.ktp_pemilik)},
     ${Boolean(m.kbli)},
     ${Boolean(m.sihalal)},
@@ -203,11 +215,12 @@ const valueRows = members.map((m) => {
     ${Number(m.skor) || 0},
     ${escapeStr(m.status || 'Belum Siap')}
 )`;
-});
+  });
 
-sql += valueRows.join(',\n') + ';\n\n';
+  sql += valueRows.join(',\n') + ';\n\n';
+}
 
-sql += `-- Selesai! Seluruh 45 data UMKM berhasil di-seed ke Supabase PostgreSQL.\n`;
+sql += `\n-- Selesai! Tabel public.members dibuat (${members.length} data).\n`;
 
 fs.writeFileSync(outputPath, sql, 'utf8');
-console.log(`✅ Berhasil membuat ${outputPath} dengan ${members.length} data UMKM!`);
+console.log(`Berhasil membuat ${outputPath} dengan ${members.length} data UMKM.`);

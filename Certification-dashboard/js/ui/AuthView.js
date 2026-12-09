@@ -128,8 +128,8 @@ class AuthView {
                     <input
                       type="text"
                       id="authMemberSearchInput"
-                      value="${members[0] ? `${members[0].nama} • ${members[0].usaha}` : ''}"
-                      placeholder="Ketik nama Ibu/Bapak atau nama usaha..."
+                      value=""
+                      placeholder="Ketik nama pemilik atau nama usaha..."
                       autocomplete="off"
                       class="w-full text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 hover:border-nu-500 text-slate-900 rounded-2xl pl-10 pr-20 py-3.5 focus:ring-2 focus:ring-nu-600/30 focus:border-nu-700 outline-none transition-all cursor-text shadow-sm"
                     />
@@ -169,34 +169,23 @@ class AuthView {
                     </div>
                   </div>
 
-                  <!-- Badge Pelaku Usaha Terpilih Saat Ini -->
-                  <div id="authMemberSelectedBadge" class="mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-900 bg-emerald-50/90 border border-emerald-200 rounded-xl px-2.5 py-1">
-                    <svg class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                    <span id="authMemberSelectedText" class="truncate">
-                      Terpilih: <strong>${members[0]?.nama || ''}</strong> (${members[0]?.usaha || ''})
-                    </span>
-                  </div>
-
                   <!-- Hidden Input untuk menyimpan ID terpilih -->
-                  <input type="hidden" id="authSelectMember" value="${members[0]?.id || 'FTY-001'}" />
+                  <input type="hidden" id="authSelectMember" value="" />
                 </div>
 
                 <!-- 2. Password / PIN Pelaku Usaha -->
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label for="authMemberPassword" class="block text-xs font-bold text-slate-700">
-                      Kata Sandi / PIN Pelaku Usaha:
+                      PIN Pelaku Usaha (6 Angka):
                     </label>
-                    <span class="text-[11px] text-slate-400 font-medium">
-                      PIN Standar: <strong class="text-nu-800 font-mono">123456</strong>
-                    </span>
                   </div>
                   <div class="relative">
                     <input
                       type="password"
                       id="authMemberPassword"
-                      value="123456"
-                      placeholder="Masukkan PIN (standar: 123456)"
+                      value=""
+                      placeholder="Masukkan 6 angka PIN Anda"
                       class="w-full text-xs sm:text-sm font-mono px-3.5 py-3 rounded-2xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none pr-10"
                     />
                     <button
@@ -206,30 +195,6 @@ class AuthView {
                       title="Lihat / Sembunyikan PIN"
                     >
                       <svg id="authMemberEyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Contoh Masuk Cepat 1-Klik -->
-                <div class="pt-1">
-                  <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                    Contoh Masuk Cepat (1-Klik):
-                  </span>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <button type="button" id="quickLoginSiti" class="min-h-[44px] text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition-all flex items-center justify-between group">
-                      <div>
-                        <div class="font-extrabold text-slate-900 group-hover:text-emerald-800">Ibu Siti Aminah</div>
-                        <div class="text-[11px] text-slate-500">Keripik Tempe Barokah</div>
-                      </div>
-                      <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                    </button>
-
-                    <button type="button" id="quickLoginFaizah" class="min-h-[44px] text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition-all flex items-center justify-between group">
-                      <div>
-                        <div class="font-extrabold text-slate-900 group-hover:text-emerald-800">Ibu Faizah</div>
-                        <div class="text-[11px] text-slate-500">Roti & Pastry Mersi</div>
-                      </div>
-                      <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </button>
                   </div>
                 </div>
@@ -254,32 +219,32 @@ class AuthView {
                     <strong class="block text-nu-900 font-extrabold mb-0.5">
                       Akses Penuh Pengurus & Pendamping PPH
                     </strong>
-                    Membuka seluruh fitur: <strong>Tab 1 Ringkasan Eksekutif</strong>, monitoring 45 UMKM, grafik status, pemilihan bebas dropdown seluruh anggota, dan cetak berkas audit.
+                    Membuka seluruh fitur: <strong>Tab 1 Ringkasan Eksekutif</strong>, monitoring UMKM, grafik status, pemilihan dropdown anggota, dan cetak berkas audit.
                   </div>
                 </div>
 
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">
-                    Username / Email Pengurus:
+                    Username Pengurus:
                   </label>
                   <input
                     type="text"
                     id="inputAdminUsername"
-                    value="pengurus.mersi"
-                    placeholder="misal: pengurus.mersi"
+                    value=""
+                    placeholder="Masukkan username pengurus"
                     class="w-full text-xs sm:text-sm px-3.5 py-3 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
                   />
                 </div>
 
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">
-                    Kata Sandi / PIN Pengurus:
+                    Kata Sandi Pengurus:
                   </label>
                   <input
                     type="password"
                     id="inputAdminPassword"
-                    value="fatayat2026"
-                    placeholder="••••••••"
+                    value=""
+                    placeholder="Masukkan kata sandi"
                     class="w-full text-xs sm:text-sm px-3.5 py-3 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
                   />
                 </div>
@@ -292,16 +257,6 @@ class AuthView {
                   >
                     <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                     <span>Masuk sebagai Pengurus (Akses Penuh)</span>
-                  </button>
-                </div>
-
-                <div class="text-center pt-1">
-                  <button
-                    type="button"
-                    id="btnQuickAdminLogin"
-                    class="text-xs font-bold text-nu-800 hover:text-nu-900 underline"
-                  >
-                    Klik di Sini untuk Masuk Cepat (Mode Demo Pengurus)
                   </button>
                 </div>
               </div>
@@ -356,7 +311,21 @@ class AuthView {
                       <option value="Makanan Basah">Makanan Basah / Roti</option>
                       <option value="Minuman">Minuman Segar / Jamu</option>
                       <option value="Olahan Sambal">Olahan Sambal / Bumbu</option>
+                      <option value="__LAINNYA__">Lainnya (isi sendiri)</option>
                     </select>
+                  </div>
+
+                  <div id="regCustomKategoriWrap" class="hidden sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1" for="regInputCustomKategori">
+                      Tulis Kategori Produk Anda:
+                    </label>
+                    <input
+                      type="text"
+                      id="regInputCustomKategori"
+                      maxlength="80"
+                      placeholder="Contoh: Frozen Food, Catering, Kue Kering, Olahan Daging"
+                      class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-nu-700 focus:ring-2 focus:ring-nu-700/20 outline-none"
+                    />
                   </div>
 
                   <div>
@@ -654,46 +623,17 @@ class AuthView {
       };
     }
 
-    // Quick Login Siti
-    const quickSiti = document.getElementById("quickLoginSiti");
-    if (quickSiti) {
-      quickSiti.onclick = () => {
-        if (passInput) passInput.value = "123456";
-        const target = members.find(m => m.id === "FTY-001") || members[0];
-        if (target) selectMemberItem(target);
-        if (callbacks.onLogin && target) {
-          callbacks.onLogin({
-            role: "member",
-            memberId: target.id,
-            userName: target.nama,
-            businessName: target.usaha
-          });
-        }
-      };
-    }
-
-    // Quick Login Faizah
-    const quickFaizah = document.getElementById("quickLoginFaizah");
-    if (quickFaizah) {
-      quickFaizah.onclick = () => {
-        if (passInput) passInput.value = "123456";
-        const target = members.find(m => m.id === "FTY-002") || members[1] || members[0];
-        if (target) selectMemberItem(target);
-        if (callbacks.onLogin && target) {
-          callbacks.onLogin({
-            role: "member",
-            memberId: target.id,
-            userName: target.nama,
-            businessName: target.usaha
-          });
-        }
-      };
-    }
-
     // Login Admin Submit
     const btnSubmitAdmin = document.getElementById("btnSubmitAdminLogin");
-    const btnQuickAdmin = document.getElementById("btnQuickAdminLogin");
+    const inputAdminUser = document.getElementById("inputAdminUsername");
+    const inputAdminPass = document.getElementById("inputAdminPassword");
     const handleAdminLogin = () => {
+      const userVal = (inputAdminUser?.value || "").trim();
+      const passVal = inputAdminPass?.value || "";
+      if (userVal.toLowerCase() !== "pengurus.mersi" || passVal !== "fatayat2026") {
+        alert("Username atau kata sandi pengurus tidak sesuai.");
+        return;
+      }
       if (callbacks.onLogin) {
         callbacks.onLogin({
           role: "admin",
@@ -704,15 +644,26 @@ class AuthView {
       }
     };
     if (btnSubmitAdmin) btnSubmitAdmin.onclick = handleAdminLogin;
-    if (btnQuickAdmin) btnQuickAdmin.onclick = handleAdminLogin;
 
     // Register Submit
     const btnSubmitReg = document.getElementById("btnSubmitRegister");
     const inputNama = document.getElementById("regInputNama");
     const inputUsaha = document.getElementById("regInputUsaha");
     const inputKategori = document.getElementById("regInputKategori");
+    const customKatWrap = document.getElementById("regCustomKategoriWrap");
+    const inputCustomKat = document.getElementById("regInputCustomKategori");
     const inputKontak = document.getElementById("regInputKontak");
     const inputAlamat = document.getElementById("regInputAlamat");
+
+    if (inputKategori && customKatWrap) {
+      inputKategori.onchange = () => {
+        if (inputKategori.value === "__LAINNYA__") {
+          customKatWrap.classList.remove("hidden");
+        } else {
+          customKatWrap.classList.add("hidden");
+        }
+      };
+    }
 
     if (btnSubmitReg) {
       btnSubmitReg.onclick = () => {
@@ -722,20 +673,30 @@ class AuthView {
           alert("Harap lengkapi nama pemilik dan nama usaha.");
           return;
         }
+        let kategoriVal = inputKategori?.value || "Kudapan Kering";
+        if (kategoriVal === "__LAINNYA__") {
+          const customVal = inputCustomKat?.value.trim() || "";
+          if (!customVal) {
+            alert("Harap tuliskan kategori produk usaha Anda.");
+            if (inputCustomKat) inputCustomKat.focus();
+            return;
+          }
+          kategoriVal = customVal;
+        }
 
         const newId = `FTY-${String(members.length + 1).padStart(3, "0")}`;
         const newMember = {
           id: newId,
           nama: nama,
           usaha: usaha,
-          kategori: inputKategori?.value || "Kudapan Kering",
-          kontak: inputKontak?.value.trim() || "081234567899",
+          kategori: kategoriVal,
+          kontak: inputKontak?.value.trim() || "",
           alamat: inputAlamat?.value.trim() || "Desa Mersi, Purwokerto Timur",
           hasValidNIB: false,
           nib: "-",
-          penyelia_nama: "Muslim Terverifikasi",
+          penyelia_nama: nama,
           skor: 20,
-          status: "Target Edukasi",
+          status: "Belum Siap",
           kbli: true,
           permohonan: false,
           manual_sjph: false,
